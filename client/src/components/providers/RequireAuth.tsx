@@ -3,7 +3,8 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import { Spinner } from "@/components/shared/Spinner";
+import { Logo } from "@/components/shared/Logo";
+import { SplashScreen } from "@/components/shared/SplashScreen";
 import { useSession } from "@/context/SessionContext";
 import { safeNextPath, signInPath } from "@/lib/api";
 
@@ -26,6 +27,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (status === "error") {
     return (
       <FullPageStatus>
+        <Logo className="w-[170px]" />
         <p className="text-sm text-gray-500">We couldn&rsquo;t reach Biltlinx. Check your connection and try again.</p>
         <Button variant="primary" className="w-auto px-6" onClick={() => void refresh()}>
           Try again
@@ -34,11 +36,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
 
-  return (
-    <FullPageStatus>
-      <Spinner />
-    </FullPageStatus>
-  );
+  return <SplashScreen status={status === "anonymous" ? "Taking you to sign in…" : "Getting things ready…"} />;
 }
 
 export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {
