@@ -96,12 +96,12 @@ export function PostServiceModal({ open, onClose, initialTab = "listing" }: Post
     onClose();
   }
 
-  function handlePost() {
+  async function handlePost() {
     if (tab === "listing" && !listing) {
       showErrorToast("Choose a service listing to post");
       return;
     }
-    addPost({ kind: "service", note, files, listing: listing ?? undefined });
+    if (!(await addPost({ kind: "service", note, files, listing: listing ?? undefined }))) return;
     showSuccessToast(tab === "listing" ? "Your service has been posted" : "Your work update has been posted");
     resetState();
     onClose();

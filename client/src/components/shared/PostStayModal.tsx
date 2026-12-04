@@ -61,12 +61,12 @@ export function PostStayModal({ open, onClose }: PostStayModalProps) {
     onClose();
   }
 
-  function handlePost() {
+  async function handlePost() {
     if (!listing) {
       showErrorToast("Choose a room / unit type to post");
       return;
     }
-    addPost({ kind: "stay", note, listing });
+    if (!(await addPost({ kind: "stay", note, listing }))) return;
     showSuccessToast("Your stay has been posted");
     resetState();
     onClose();

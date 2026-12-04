@@ -106,6 +106,10 @@ export function offeringAction(id: string, action: "publish" | "pause" | "archiv
   return apiRequest(`/services/${id}/${action}`, { method: "POST" });
 }
 
+export function postOfferingToFeed(id: string, input: { note?: string; media?: { path: string; contentType: string; name?: string }[] }) {
+  return apiRequest(`/services/${id}/post`, { method: "POST", body: input });
+}
+
 export function getAvailability(id: string, from: string, days = 30) {
   return apiRequest<AvailabilityDayDto[]>(`/services/${id}/availability`, { query: { from, days } });
 }

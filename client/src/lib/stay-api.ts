@@ -109,6 +109,10 @@ export function updateOperatorProperty(id: string, input: Partial<SaveStayInput>
   return apiRequest(`/stay/operator/properties/${id}`, { method: "PUT", body: input });
 }
 
+export function postStayToFeed(id: string, note?: string) {
+  return apiRequest(`/stay/operator/properties/${id}/post`, { method: "POST", body: { note } });
+}
+
 export function publishOperatorProperty(id: string) {
   return apiRequest(`/stay/operator/properties/${id}/publish`, { method: "POST" });
 }

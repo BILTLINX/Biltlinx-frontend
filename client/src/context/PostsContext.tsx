@@ -2,12 +2,13 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
-import { showErrorToast } from "@/components/shared/AppToast";
 import { FEED_KEY } from "@/hooks/useFeed";
 import type { ServiceListing, StayListing } from "@/lib/post-listings";
 import { notifyError } from "@/lib/errors";
 import { createPost, deletePost } from "@/lib/social-api";
 import { REQUEST_TAG } from "@/lib/post-mapper";
+import { postOfferingToFeed } from "@/lib/services-api";
+import { postStayToFeed } from "@/lib/stay-api";
 import { uploadAll } from "@/lib/upload";
 import type { CreatePostInput, MediaInput } from "@/types/api/social";
 
@@ -24,7 +25,7 @@ async function uploadFiles(files: File[]): Promise<MediaInput[]> {
   return uploaded.map(({ path, contentType, name }) => ({ path, contentType, name }));
 }
 
-async function toRequest(input: NewPostInput): Promise<CreatePostInput | null> {
+async function toRequest(input: Exclude<NewPostInput, { kind: "stay" }>): Promise<CreatePostInput> {
   switch (input.kind) {
     case "media":
       return { kind: "Text", description: input.text.trim(), media: await uploadFiles(input.files) };
@@ -51,9 +52,15 @@ async function toRequest(input: NewPostInput): Promise<CreatePostInput | null> {
         description: `${input.details.trim()}\n\n${REQUEST_TAG}`,
         media: await uploadFiles(input.files),
       };
-    default:
-      return null;
   }
+}
+
+async function publish(input: NewPostInput) {
+  if (input.kind === "stay") return postStayToFeed(input.listing.id, input.note.trim() || undefined);
+  if (input.kind === "service" && input.listing) {
+    return postOfferingToFeed(input.listing.id, { note: input.note.trim() || undefined, media: await uploadFiles(input.files) });
+  }
+  await createPost(await toRequest(input));
 }
 
 interface PostsContextValue {
@@ -69,14 +76,10 @@ export function PostsProvider({ children }: { children: ReactNode }) {
 
   const create = useMutation({
     mutationFn: async (input: NewPostInput) => {
-      const request = await toRequest(input);
-      if (!request) return false;
-      await createPost(request);
+      await publish(input);
       return true;
     },
-    onSuccess: (created) => {
-      if (created) void refresh();
-    },
+    onSuccess: () => void refresh(),
   });
 
   const remove = useMutation({
@@ -86,10 +89,6 @@ export function PostsProvider({ children }: { children: ReactNode }) {
 
   const addPost = useCallback(
     async (input: NewPostInput) => {
-      if (input.kind === "stay") {
-        showErrorToast("Stays are posted from the stay manager, which is coming soon.");
-        return false;
-      }
       try {
         return await create.mutateAsync(input);
       } catch (error) {
