@@ -34,6 +34,10 @@ const FALLBACKS: Partial<Record<ErrorKind, string>> = {
 };
 
 export function errorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
+  if (error instanceof ApiError && error.code === "capability_required") {
+    const next = error.yourStatus === "Pending" ? "Your request is waiting for approval." : "Ask for the role under Roles and teams in settings.";
+    return `${error.message} ${next}`;
+  }
   if (error instanceof ApiError && error.message) return error.message;
   return FALLBACKS[errorKind(error)] ?? fallback;
 }

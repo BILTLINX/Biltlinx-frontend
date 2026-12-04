@@ -23,6 +23,7 @@ export class ApiError extends Error {
     message: string,
     public status: number,
     public code?: string,
+    public yourStatus?: string,
   ) {
     super(message);
   }
@@ -154,8 +155,8 @@ export async function apiRequestWithMeta<T = void>(
   }
 
   if (!res.ok) {
-    const first = (data as { errors?: { code?: string; message?: string }[] } | undefined)?.errors?.[0];
-    throw new ApiError(first?.message ?? "Something went wrong. Please try again.", res.status, first?.code);
+    const first = (data as { errors?: { code?: string; message?: string; yourStatus?: string }[] } | undefined)?.errors?.[0];
+    throw new ApiError(first?.message ?? "Something went wrong. Please try again.", res.status, first?.code, first?.yourStatus);
   }
   return { data: data as T, status: res.status, headers: res.headers };
 }
