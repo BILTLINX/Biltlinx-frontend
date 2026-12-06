@@ -144,7 +144,7 @@ export default function ArtisanJobsPage() {
                 <span className="truncate text-sm text-[#0f172a]">{job.when}</span>
                 <span className="text-right text-[13px] text-[#64748a]">{job.id}</span>
                 <div className="flex items-center justify-end gap-3 whitespace-nowrap">
-                  <button type="button" onClick={action.run} className={BUTTON}>
+                  <button type="button" onClick={action.run} className={cn(BUTTON, "w-36")}>
                     {action.label}
                   </button>
                   <RowMenu
