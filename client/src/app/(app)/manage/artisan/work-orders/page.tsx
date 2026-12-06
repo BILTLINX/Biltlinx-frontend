@@ -37,6 +37,8 @@ const STATUS: Record<Exclude<OrderStatus, "declined">, { label: string; box: str
   paid: { label: "Paid", box: "border-[#bbf7d0] bg-[#f0fdf4] text-[#15803d]", dot: "/icons/manage-doc-dot-ok.svg" },
 };
 
+const ACTION_LABEL: Record<Exclude<OrderStatus, "declined">, string> = { new: "Accept", progress: "Update", paid: "Receipt" };
+
 /** The columns of the table, so the header and every row line up. */
 const COLUMNS = "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_88px_190px] items-center gap-x-6";
 const BUTTON = "whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50";
@@ -151,12 +153,13 @@ export default function ArtisanWorkOrdersPage() {
                 <div>
                   <span className={cn("whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11px] font-medium leading-4", PRIORITY_TONE[order.priority])}>{order.priority}</span>
                 </div>
+                {/* Every row has a button of one width and a slot for the menu, so the buttons line up whether or not there is a menu. */}
                 <div className="flex items-center justify-end gap-3 whitespace-nowrap">
-                  {current === "new" && (
-                    <>
-                      <button type="button" onClick={accept} className={BUTTON}>
-                        Accept
-                      </button>
+                  <button type="button" onClick={current === "new" ? accept : comingSoon(current === "progress" ? "Update work order" : "Receipt")} className={cn(BUTTON, "w-24")}>
+                    {ACTION_LABEL[current]}
+                  </button>
+                  <span className="flex size-8 shrink-0 items-center justify-center">
+                    {current === "new" && (
                       <RowMenu
                         open={menuFor === order.id}
                         onToggle={() => setMenuFor(menuFor === order.id ? null : order.id)}
@@ -167,18 +170,8 @@ export default function ArtisanWorkOrdersPage() {
                           { label: "Decline", run: () => setStatus(order.id, "declined", `${order.id} declined`) },
                         ]}
                       />
-                    </>
-                  )}
-                  {current === "progress" && (
-                    <button type="button" onClick={comingSoon("Update work order")} className={BUTTON}>
-                      Update
-                    </button>
-                  )}
-                  {current === "paid" && (
-                    <button type="button" onClick={comingSoon("Receipt")} className={BUTTON}>
-                      Receipt
-                    </button>
-                  )}
+                    )}
+                  </span>
                 </div>
               </div>
             );
