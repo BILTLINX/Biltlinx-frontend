@@ -5,11 +5,10 @@ import { AppShell } from "@/components/shared/AppShell";
 import { ManageHeader } from "@/components/shared/ManageHeader";
 import { ManageCard, ManageStat } from "@/components/shared/ManageOverviewParts";
 import { ProfessionalTabs } from "@/components/shared/ManageTabs";
-import { ManageToolCards } from "@/components/shared/ManageToolCards";
 import { ManageUpgradeBanner } from "@/components/shared/ManageUpgradeBanner";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { comingSoonHref } from "@/lib/coming-soon";
-import { PROFESSIONAL_APPOINTMENTS, PROFESSIONAL_KPIS, PROFESSIONAL_PIPELINE, PROFESSIONAL_PROFILE, PROFESSIONAL_PROFILE_STRENGTH, PROFESSIONAL_TOOLS, type AppointmentKind } from "@/lib/dummy-manage";
+import { PROFESSIONAL_APPOINTMENTS, PROFESSIONAL_KPIS, PROFESSIONAL_PIPELINE, PROFESSIONAL_PROFILE, PROFESSIONAL_PROFILE_STRENGTH, type AppointmentKind } from "@/lib/dummy-manage";
 import { cn } from "@/lib/utils";
 
 const TAG_TONE: Record<AppointmentKind, string> = {
@@ -107,9 +106,6 @@ export default function ManageProfessionalPage() {
             </section>
           </div>
         </div>
-
-        <h2 className="text-[17px] font-semibold text-[#0f172a]">Your tools</h2>
-        <ManageToolCards tools={PROFESSIONAL_TOOLS} />
 
         <ManageUpgradeBanner title="Running a studio?" text="Business lets you set up Studio Horizon as an organisation, add staff and share clients." />
       </PageContainer>

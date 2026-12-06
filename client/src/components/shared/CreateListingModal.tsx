@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CenteredDialog } from "@/components/shared/CenteredDialog";
+import { CreateMarketplaceListingModal } from "@/components/shared/CreateMarketplaceListingModal";
 import { ListingFormLayout, type ListingSubmitted } from "@/components/shared/ListingFormLayout";
 import { NavIcon } from "@/components/shared/NavIcon";
 import { RequestSentDialog } from "@/components/shared/RequestSentDialog";
@@ -17,12 +18,14 @@ import type { OfferingDto } from "@/types/api/schema";
 export type ListingTarget =
   | { kind: "property"; draftId?: string; editId?: string }
   | { kind: "stay"; stayId?: string }
-  | { kind: "service"; offering?: OfferingDto };
+  | { kind: "service"; offering?: OfferingDto }
+  | { kind: "marketplace" };
 
-const CHOICES: { kind: ListingKind; title: string; note: string; icon: string; flip?: boolean }[] = [
+const CHOICES: { kind: ListingKind | "marketplace"; title: string; note: string; icon: string; flip?: boolean }[] = [
   { kind: "property", title: "Property", note: "For sale or to rent. Reviewed by our team before it goes live.", icon: "/icons/house-03.svg", flip: true },
   { kind: "stay", title: "Stay", note: "A hotel, guest house, hostel or short-let that guests book by the night.", icon: "/icons/bed-single-01.svg" },
   { kind: "service", title: "Service", note: "A job or trade you offer, with a price or a quote.", icon: "/icons/wrench-01.svg" },
+  { kind: "marketplace", title: "Marketplace item", note: "Materials, equipment or land you sell to buyers. Reviewed before it shows.", icon: "/icons/tag-01.svg" },
 ];
 
 interface CreateListingModalProps {
@@ -56,6 +59,9 @@ export function CreateListingModal({ initial = null, onClose }: CreateListingMod
       />
     );
   }
+
+  // The marketplace has its own dialog, so the choice hands over to it.
+  if (target?.kind === "marketplace") return <CreateMarketplaceListingModal open onClose={onClose} />;
 
   return (
     <CenteredDialog open onClose={onClose} labelledBy="listing-dialog-title" className={target ? "max-w-[1040px] lg:h-[600px]" : "max-w-[520px]"}>

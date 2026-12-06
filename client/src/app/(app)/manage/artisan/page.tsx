@@ -7,11 +7,10 @@ import { AppShell } from "@/components/shared/AppShell";
 import { ManageHeader } from "@/components/shared/ManageHeader";
 import { ManageCard, ManageStat } from "@/components/shared/ManageOverviewParts";
 import { ArtisanTabs } from "@/components/shared/ManageTabs";
-import { ManageToolCards } from "@/components/shared/ManageToolCards";
 import { ManageUpgradeBanner } from "@/components/shared/ManageUpgradeBanner";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { comingSoonHref } from "@/lib/coming-soon";
-import { ARTISAN_KPIS, ARTISAN_NEW_REQUESTS, ARTISAN_PROFILE, ARTISAN_TODAY, ARTISAN_TOOLS, type VisitKind } from "@/lib/dummy-manage";
+import { ARTISAN_KPIS, ARTISAN_NEW_REQUESTS, ARTISAN_PROFILE, ARTISAN_TODAY, type VisitKind } from "@/lib/dummy-manage";
 import { cn } from "@/lib/utils";
 
 const VISIT_TONE: Record<VisitKind, string> = {
@@ -113,9 +112,6 @@ export default function ManageArtisanPage() {
             </ManageCard>
           </div>
         </div>
-
-        <h2 className="text-[17px] font-semibold text-[#0f172a]">Your tools</h2>
-        <ManageToolCards tools={ARTISAN_TOOLS} />
 
         <ManageUpgradeBanner title="Growing a team?" text="Business lets you set up your company, add technicians and assign jobs to them." />
       </PageContainer>

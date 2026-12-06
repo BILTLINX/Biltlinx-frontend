@@ -3,10 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/shared/AppShell";
-import { ArtisanRoleBar } from "@/components/shared/ArtisanRoleBar";
+import { ManageHeader } from "@/components/shared/ManageHeader";
 import { ArtisanTabs } from "@/components/shared/ManageTabs";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { Button } from "@/components/ui/Button";
 import { comingSoonHref } from "@/lib/coming-soon";
 import {
   SCHEDULE_EVENTS,
@@ -41,6 +40,8 @@ const SWATCH: Record<ScheduleKind, string> = {
   blocked: "bg-[#94a3b8]",
 };
 
+const BUTTON = "whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50";
+
 const hourLabel = (hour: number) => `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? "am" : "pm"}`;
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
@@ -66,59 +67,51 @@ export default function ArtisanSchedulePage() {
   return (
     <AppShell activeKey="manage" contentFullWidth>
       <PageContainer>
-        <ArtisanRoleBar page="Schedule" />
 
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="text-2xl font-bold leading-8 text-[#0f172a]">Schedule</h1>
-            <p className="text-sm leading-5 text-gray-500">Your week of jobs and site visits. Clients can only book the open slots.</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <Button variant="outline" onClick={comingSoon("Working hours")} className="h-10 w-auto whitespace-nowrap rounded-[10px] px-4 lg:rounded-[10px]">
-              Working hours
-            </Button>
-            <Button variant="primary" onClick={comingSoon("Block time")} className="h-10 w-auto whitespace-nowrap rounded-[10px] px-4 lg:rounded-[10px]">
-              + Block time
-            </Button>
-          </div>
-        </div>
+        <ManageHeader role="Artisan" action={{ label: "Block time", onClick: comingSoon("Block time") }} />
 
         <ArtisanTabs active="schedule" />
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="outline" aria-label="Previous week" onClick={() => setWeekOffset((value) => value - 1)} className="h-9 w-auto rounded-[10px] px-4 lg:rounded-[10px]">
-            ‹
-          </Button>
-          <h2 className="text-base font-bold leading-[23px] text-[#0f172a]">{weekLabel(weekStart)}</h2>
-          <Button variant="outline" aria-label="Next week" onClick={() => setWeekOffset((value) => value + 1)} className="h-9 w-auto rounded-[10px] px-4 lg:rounded-[10px]">
-            ›
-          </Button>
-          {weekOffset !== 0 && (
-            <button type="button" onClick={() => setWeekOffset(0)} className="text-[13px] font-medium text-brand-900">
-              This week
+        <section className="flex flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white">
+          <div className="flex flex-wrap items-center gap-3 px-6 py-6">
+            <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 leading-[1.4]">
+              <h2 className="text-[17px] font-semibold text-[#0f172a]">{weekLabel(weekStart)}</h2>
+              <p className="text-[13px] text-[#64748a]">Your week of jobs and site visits. Clients can only book the open slots. Sample data.</p>
+            </div>
+            <button type="button" aria-label="Previous week" onClick={() => setWeekOffset((value) => value - 1)} className={BUTTON}>
+              ‹
             </button>
-          )}
-          <div role="tablist" aria-label="Calendar view" className="ml-auto flex rounded-[10px] border border-gray-200 bg-white p-[3px]">
-            {VIEWS.map((view) => {
-              const active = view === "Week";
-              return (
-                <button
-                  key={view}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={active ? undefined : comingSoon(`${view} view`)}
-                  className={cn("rounded-lg px-3.5 py-1.5 text-[13px] font-medium leading-[19px]", active ? "bg-[#0f172a] text-white" : "text-[#334155] hover:bg-gray-50")}
-                >
-                  {view}
-                </button>
-              );
-            })}
+            <button type="button" aria-label="Next week" onClick={() => setWeekOffset((value) => value + 1)} className={BUTTON}>
+              ›
+            </button>
+            {weekOffset !== 0 && (
+              <button type="button" onClick={() => setWeekOffset(0)} className="text-[13px] font-medium text-[#1465e6] hover:underline">
+                This week
+              </button>
+            )}
+            <div role="tablist" aria-label="Calendar view" className="flex rounded-lg border border-[#e2e8f0] bg-white p-[3px]">
+              {VIEWS.map((view) => {
+                const active = view === "Week";
+                return (
+                  <button
+                    key={view}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={active ? undefined : comingSoon(`${view} view`)}
+                    className={cn("rounded-md px-3.5 py-1.5 text-[13px] font-medium leading-[19px]", active ? "bg-[#0f172a] text-white" : "text-[#334155] hover:bg-gray-50")}
+                  >
+                    {view}
+                  </button>
+                );
+              })}
+            </div>
+            <button type="button" onClick={comingSoon("Working hours")} className={BUTTON}>
+              Working hours
+            </button>
           </div>
-        </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
-          <div className="flex min-w-[860px]">
+          <div className="flex border-t border-[#eef2f6]">
             <div className="w-16 shrink-0 pt-11">
               {Array.from({ length: HOURS / 2 }, (_, index) => (
                 <div key={index} className="px-2.5" style={{ height: HOUR_PX * 2 }}>
@@ -147,7 +140,7 @@ export default function ArtisanSchedulePage() {
                           className={cn("absolute inset-x-1 flex flex-col items-start gap-0.5 overflow-hidden rounded-lg border px-2 py-1.5 text-left", EVENT_TONE[event.kind])}
                           style={{ top: (event.start - SCHEDULE_FIRST_HOUR) * HOUR_PX, height: event.hours * HOUR_PX }}
                         >
-                          <span className="whitespace-nowrap text-xs font-semibold leading-[17px] text-[#0f172a]">{event.title}</span>
+                          <span className="text-xs font-semibold leading-[17px] text-[#0f172a]">{event.title}</span>
                           {event.place && <span className="text-[11px] leading-4 text-gray-500">{event.place}</span>}
                         </button>
                       ))}
@@ -156,16 +149,16 @@ export default function ArtisanSchedulePage() {
               );
             })}
           </div>
-        </div>
 
-        <ul className="flex flex-wrap gap-x-4 gap-y-2">
+          <ul className="flex flex-wrap gap-x-4 gap-y-2 border-t border-[#eef2f6] px-6 py-4">
           {SCHEDULE_LEGEND.map((item) => (
             <li key={item.kind} className="flex items-center gap-1.5 text-xs font-medium leading-[17px] text-gray-500">
               <span className={cn("size-2.5 rounded-sm", SWATCH[item.kind])} />
               {item.label}
             </li>
           ))}
-        </ul>
+          </ul>
+        </section>
       </PageContainer>
     </AppShell>
   );

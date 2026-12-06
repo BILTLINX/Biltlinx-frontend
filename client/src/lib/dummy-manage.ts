@@ -502,15 +502,6 @@ export const ARTISAN_NEW_REQUESTS = [
   { id: "r2", title: "Wire new 2-bed apartment", detail: "Oyarifa · GHS 6,000+ · 5h ago" },
 ];
 
-export const ARTISAN_TOOLS = [
-  { id: "jobs", title: "Jobs", note: "5 active", blurb: "Track every job from booked to paid", icon: "/icons/briefcase-01.svg", href: "/manage/artisan/jobs" },
-  { id: "quotes", title: "Quotes", note: "3 waiting", blurb: "Send, follow up and win quotes", icon: "/icons/tag-01.svg", href: "/manage/artisan/quotes" },
-  { id: "schedule", title: "Schedule", note: "4 this week", blurb: "Your week, visits and travel", icon: "/icons/calendar-03.svg", href: "/manage/artisan/schedule" },
-  { id: "workOrders", title: "Work orders", note: "2 new", blurb: "Jobs sent by landlords and managers", icon: "/icons/wrench-01.svg", href: "/manage/artisan/work-orders" },
-  { id: "payments", title: "Payments", note: "GHS 1,250 due", blurb: "Invoices, payouts and receipts", icon: "/icons/wallet-01.svg", href: "/manage/artisan/payments" },
-  { id: "services", title: "Services & portfolio", note: "6 services", blurb: "What you offer, prices and past work", icon: "/icons/layers-01.svg", href: "/manage/artisan/services" },
-];
-
 // Artisan jobs (Figma node 1081:32983)
 
 export type JobStage = "booked" | "progress" | "awaiting" | "paid";
@@ -544,7 +535,7 @@ export const ARTISAN_JOBS: ArtisanJob[] = [
 
 /** Counts are the whole account, not just the sample cards. */
 export const JOB_FILTERS = [
-  { key: "all", label: "All 11" },
+  { key: "all", label: "All" },
   { key: "week", label: "This week" },
   { key: "overdue", label: "Overdue" },
 ] as const;
@@ -555,24 +546,6 @@ export function matchesJobFilter(job: ArtisanJob, filter: JobFilterKey) {
   if (filter === "overdue") return Boolean(job.overdue);
   return true;
 }
-
-export const FEATURED_JOB = {
-  id: "J-2207",
-  title: "Re-wire bedroom sockets",
-  details: [
-    { label: "Client", value: "Daniel Kumi · ID verified ✓" },
-    { label: "Address", value: "East Legon, Accra · shared after booking" },
-    { label: "Agreed price", value: "GHS 650 · 50% paid upfront" },
-    { label: "Materials", value: "Client supplies sockets; you supply cable" },
-  ],
-  steps: [
-    { id: "arrived", label: "Arrived on site", done: true },
-    { id: "before", label: "Before photos", done: true },
-    { id: "work", label: "Work done", done: false },
-    { id: "after", label: "After photos", done: false },
-    { id: "signoff", label: "Client signs off", done: false },
-  ],
-};
 
 // Artisan quotes (Figma node 1081:33273)
 
@@ -607,7 +580,7 @@ export const ARTISAN_QUOTES: ArtisanQuote[] = [
 export const QUOTE_FILTERS = ["All", "Waiting", "Accepted", "Declined", "Drafts"] as const;
 export type QuoteFilterKey = (typeof QUOTE_FILTERS)[number];
 
-export function matchesQuoteFilter(quote: ArtisanQuote, filter: QuoteFilterKey) {
+export function matchesQuoteFilter(quote: { status: { kind: QuoteKind } }, filter: QuoteFilterKey) {
   const kind = quote.status.kind;
   if (filter === "Waiting") return kind === "viewed" || kind === "waiting" || kind === "expiring";
   if (filter === "Accepted") return kind === "accepted";
@@ -808,15 +781,6 @@ export const PROFESSIONAL_PIPELINE = [
 
 export const PROFESSIONAL_PROFILE_STRENGTH = { percent: 85, hint: "Add 2 more portfolio projects to reach 100%." };
 
-export const PROFESSIONAL_TOOLS = [
-  { id: "clients", title: "Clients", note: "8 active", blurb: "Projects, files and notes per client", icon: "/icons/user-group.svg", href: "/manage/professional/clients" },
-  { id: "leads", title: "Leads", note: "4 new", blurb: "Enquiries from your profile and posts", icon: "/icons/message-01.svg", href: "/manage/professional/leads" },
-  { id: "quotes", title: "Quotes", note: "2 waiting", blurb: "Fee proposals and their status", icon: "/icons/tag-01.svg", href: "/manage/professional/quotes" },
-  { id: "appointments", title: "Appointments", note: "6 this week", blurb: "Consultations, reviews and site visits", icon: "/icons/calendar-03.svg", href: "/manage/professional/appointments" },
-  { id: "payments", title: "Payments", note: "GHS 3,000 due", blurb: "Invoices, deposits and payouts", icon: "/icons/wallet-01.svg", href: "/manage/professional/payments" },
-  { id: "services", title: "Services & portfolio", note: "5 services", blurb: "What you offer and past projects", icon: "/icons/layers-01.svg", href: "/manage/professional/services" },
-];
-
 // Professional clients (Figma node 1083:34004)
 
 export type ClientStageKind = "design" | "permit" | "build" | "concept" | "accepted";
@@ -873,8 +837,8 @@ export const PROFESSIONAL_CLIENTS: ProfessionalClient[] = [
 
 /** Counts are the whole practice, not just the sample rows. */
 export const CLIENT_FILTERS = [
-  { key: "active", label: "Active 8" },
-  { key: "past", label: "Past 31" },
+  { key: "active", label: "Active" },
+  { key: "past", label: "Past" },
 ] as const;
 export type ClientFilterKey = (typeof CLIENT_FILTERS)[number]["key"];
 
