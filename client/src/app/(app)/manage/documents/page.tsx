@@ -34,7 +34,7 @@ const PILL: Record<DocumentTone, { box: string; dot: string }> = {
 };
 
 /** The columns of the table, so the header and every row line up. */
-const COLUMNS = "grid grid-cols-[320px_110px_160px_180px_100px_minmax(0,1fr)] items-center";
+const COLUMNS = "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.5fr)_72px_190px] items-center gap-x-6";
 
 /** Manage · Documents (Figma node 1728:60310): leases, receipts and certificates in one place, with what needs a signature or a renewal. */
 export default function ManageDocumentsPage() {
@@ -106,63 +106,59 @@ export default function ManageDocumentsPage() {
             })}
           </div>
 
-          <div className="overflow-x-auto">
-            <div className="min-w-[1180px]">
-              <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
-                <span>Document</span>
-                <span>Status</span>
-                <span>Type</span>
-                <span>Expires</span>
-                <span className="pr-8 text-right">Signed</span>
-                <span />
+          <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
+            <span>Document</span>
+            <span>Status</span>
+            <span>Type</span>
+            <span>Expires</span>
+            <span className="text-right">Signed</span>
+            <span />
+          </div>
+
+          {shown.map((doc, index) => (
+            <div key={doc.id} className={cn(COLUMNS, "h-20 px-6 py-4", index > 0 && "border-t border-[#eef2f6]")}>
+              <div className="flex min-w-0 items-center gap-4">
+                <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
+                  <Image src={doc.thumbnail} alt="" fill sizes="56px" className="object-cover" />
+                </span>
+                <button type="button" onClick={comingSoon("Document preview")} className="flex min-w-0 flex-1 flex-col items-start gap-px text-left leading-[1.4]">
+                  <span className="w-full truncate text-[15px] font-medium text-[#0f172a]">{doc.name}</span>
+                  <span className="w-full truncate text-[13px] text-[#64748a]">{doc.subtitle}</span>
+                  <span className="w-full truncate text-xs text-[#94a3b8]">{doc.meta}</span>
+                </button>
               </div>
 
-              {shown.map((doc, index) => (
-                <div key={doc.id} className={cn(COLUMNS, "h-20 px-6 py-4", index > 0 && "border-t border-[#eef2f6]")}>
-                  <div className="flex min-w-0 items-center gap-4 pr-4">
-                    <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
-                      <Image src={doc.thumbnail} alt="" fill sizes="56px" className="object-cover" />
-                    </span>
-                    <button type="button" onClick={comingSoon("Document preview")} className="flex min-w-0 flex-1 flex-col items-start gap-px text-left leading-[1.4]">
-                      <span className="w-full truncate text-[15px] font-medium text-[#0f172a]">{doc.name}</span>
-                      <span className="w-full truncate text-[13px] text-[#64748a]">{doc.subtitle}</span>
-                      <span className="w-full truncate text-xs text-[#94a3b8]">{doc.meta}</span>
-                    </button>
-                  </div>
+              <div>
+                <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", PILL[doc.status.tone].box)}>
+                  <Image src={PILL[doc.status.tone].dot} alt="" width={6} height={6} />
+                  <span className="whitespace-nowrap">{doc.status.label}</span>
+                </span>
+              </div>
 
-                  <div>
-                    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", PILL[doc.status.tone].box)}>
-                      <Image src={PILL[doc.status.tone].dot} alt="" width={6} height={6} />
-                      <span className="whitespace-nowrap">{doc.status.label}</span>
-                    </span>
-                  </div>
+              <span className="text-[15px] font-medium text-[#0f172a]">{doc.type}</span>
 
-                  <span className="text-[15px] font-medium text-[#0f172a]">{doc.type}</span>
+              <div className="flex flex-col gap-0.5 leading-[1.4]">
+                <span className="flex items-center gap-2">
+                  <span className="whitespace-nowrap text-sm text-[#0f172a]">{doc.expires}</span>
+                  {doc.badge && <span className="whitespace-nowrap rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-medium text-[#b45309]">{doc.badge}</span>}
+                </span>
+                {doc.expiresNote && <span className="whitespace-nowrap text-xs text-[#64748a]">{doc.expiresNote}</span>}
+              </div>
 
-                  <div className="flex flex-col gap-0.5 leading-[1.4]">
-                    <span className="flex items-center gap-2">
-                      <span className="whitespace-nowrap text-sm text-[#0f172a]">{doc.expires}</span>
-                      {doc.badge && <span className="whitespace-nowrap rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-medium text-[#b45309]">{doc.badge}</span>}
-                    </span>
-                    {doc.expiresNote && <span className="whitespace-nowrap text-xs text-[#64748a]">{doc.expiresNote}</span>}
-                  </div>
+              <span className="text-right text-[15px] font-medium text-[#0f172a]">—</span>
 
-                  <span className="pr-8 text-right text-[15px] font-medium text-[#0f172a]">—</span>
-
-                  <div className="flex items-center justify-end gap-3">
-                    <button type="button" onClick={comingSoon(doc.action)} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
-                      {doc.action}
-                    </button>
-                    <button type="button" aria-label={`More actions for ${doc.name}`} onClick={comingSoon("Document actions")} className="flex rounded-lg p-1.5 hover:bg-gray-50">
-                      <Image src="/icons/manage-more.svg" alt="" width={20} height={20} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {shown.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">No documents match.</p>}
+              <div className="flex items-center justify-end gap-3">
+                <button type="button" onClick={comingSoon(doc.action)} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
+                  {doc.action}
+                </button>
+                <button type="button" aria-label={`More actions for ${doc.name}`} onClick={comingSoon("Document actions")} className="flex rounded-lg p-1.5 hover:bg-gray-50">
+                  <Image src="/icons/manage-more.svg" alt="" width={20} height={20} />
+                </button>
+              </div>
             </div>
-          </div>
+          ))}
+
+          {shown.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">No documents match.</p>}
         </section>
       </PageContainer>
     </AppShell>

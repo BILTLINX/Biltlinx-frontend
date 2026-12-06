@@ -126,7 +126,7 @@ function pillFor(status: string | null) {
 }
 
 /** The columns of the table, so the header and every row line up. */
-const COLUMNS = "grid grid-cols-[320px_130px_160px_200px_100px_minmax(0,1fr)] items-center";
+const COLUMNS = "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.5fr)_72px_190px] items-center gap-x-6";
 
 const DAY = 86_400_000;
 const nightsBetween = (from: Date, to: Date) => Math.max(0, Math.round((to.getTime() - from.getTime()) / DAY));
@@ -238,93 +238,89 @@ function Bookings({ stays }: { stays: StayCardDto[] }) {
           })}
         </div>
 
-        <div className="overflow-x-auto">
-          <div className="min-w-[1180px]">
-            <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
-              <span>Guest</span>
-              <span>Status</span>
-              <span>Total</span>
-              <span>Dates</span>
-              <span className="pr-8 text-right">Guests</span>
-              <span />
-            </div>
-
-            {loading && (
-              <div className="border-t border-[#eef2f6] p-4">
-                <Skeleton className="h-12 w-full" />
-              </div>
-            )}
-
-            {shown.map((booking, index) => {
-              const pill = pillFor(booking.status);
-              const active = ACTIVE.includes(booking.status ?? "");
-              const depositHeld = booking.status === "Completed" && !booking.depositReleased && booking.price.deposit > 0;
-              const nightCount = nightsBetween(parseApiDate(booking.checkIn), parseApiDate(booking.checkOut));
-              const refunded = booking.status === "Cancelled" && booking.paid > 0 && booking.refunded >= booking.paid;
-              return (
-                <div key={booking.id} className={cn(COLUMNS, "h-20 px-6 py-4", index > 0 && "border-t border-[#eef2f6]")}>
-                  <div className="flex min-w-0 items-center gap-4 pr-4">
-                    <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
-                      <Image src={covers.get(booking.stayId) ?? FALLBACK_STAY_IMAGE} alt="" fill sizes="56px" className="object-cover" />
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-px leading-[1.4]">
-                      <span className="truncate text-[15px] font-medium text-[#0f172a]">{booking.guestName ?? booking.guestUsername ?? "Guest"}</span>
-                      <span className="truncate text-[13px] text-[#64748a]">
-                        {booking.propertyName} · {booking.roomName}
-                      </span>
-                      <span className="truncate text-xs text-[#94a3b8]">{bookingNote(booking)}</span>
-                    </span>
-                  </div>
-
-                  <div>
-                    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", pill.box)}>
-                      <Image src={pill.dot} alt="" width={6} height={6} />
-                      {pill.label}
-                    </span>
-                  </div>
-
-                  <span className="whitespace-nowrap text-[15px] font-medium text-[#0f172a]">{formatMoney(booking.price.total, booking.price.currency ?? "GHS")}</span>
-
-                  <div className="flex flex-col gap-0.5 leading-[1.4]">
-                    <span className="flex items-center gap-2">
-                      <span className="whitespace-nowrap text-sm text-[#0f172a]">{dateRange(booking.checkIn, booking.checkOut)}</span>
-                      {depositHeld && <span className="whitespace-nowrap rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-medium text-[#b45309]">Deposit held</span>}
-                    </span>
-                    <span className="whitespace-nowrap text-xs text-[#64748a]">{refunded ? "Refunded in full" : `${nightCount} ${nightCount === 1 ? "night" : "nights"}`}</span>
-                  </div>
-
-                  <span className="pr-8 text-right text-[15px] font-medium text-[#0f172a]">{booking.guests}</span>
-
-                  <div className="flex items-center justify-end gap-3">
-                    {depositHeld ? (
-                      <button type="button" disabled={act.isPending} onClick={() => act.mutate({ id: booking.id, action: "release-deposit" })} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50 disabled:opacity-60">
-                        Release deposit
-                      </button>
-                    ) : (
-                      <button type="button" onClick={comingSoon(active ? "Messaging guests" : "Booking details")} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
-                        {active ? "Message" : "View"}
-                      </button>
-                    )}
-                    {active && (
-                      <RowMenu
-                        open={menuFor === booking.id}
-                        onToggle={() => setMenuFor(menuFor === booking.id ? null : booking.id)}
-                        onClose={() => setMenuFor(null)}
-                        items={[
-                          { label: "Mark completed", run: () => act.mutate({ id: booking.id, action: "complete" }) },
-                          { label: "No-show", run: () => act.mutate({ id: booking.id, action: "no-show" }) },
-                          { label: "Cancel and refund guest", run: () => act.mutate({ id: booking.id, action: "cancel" }) },
-                        ]}
-                      />
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-
-            {!loading && shown.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">{reservations.isError ? errorMessage(reservations.error) : "No bookings yet."}</p>}
-          </div>
+        <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
+          <span>Guest</span>
+          <span>Status</span>
+          <span>Total</span>
+          <span>Dates</span>
+          <span className="text-right">Guests</span>
+          <span />
         </div>
+
+        {loading && (
+          <div className="border-t border-[#eef2f6] p-4">
+            <Skeleton className="h-12 w-full" />
+          </div>
+        )}
+
+        {shown.map((booking, index) => {
+          const pill = pillFor(booking.status);
+          const active = ACTIVE.includes(booking.status ?? "");
+          const depositHeld = booking.status === "Completed" && !booking.depositReleased && booking.price.deposit > 0;
+          const nightCount = nightsBetween(parseApiDate(booking.checkIn), parseApiDate(booking.checkOut));
+          const refunded = booking.status === "Cancelled" && booking.paid > 0 && booking.refunded >= booking.paid;
+          return (
+            <div key={booking.id} className={cn(COLUMNS, "h-20 px-6 py-4", index > 0 && "border-t border-[#eef2f6]")}>
+              <div className="flex min-w-0 items-center gap-4">
+                <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
+                  <Image src={covers.get(booking.stayId) ?? FALLBACK_STAY_IMAGE} alt="" fill sizes="56px" className="object-cover" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-px leading-[1.4]">
+                  <span className="truncate text-[15px] font-medium text-[#0f172a]">{booking.guestName ?? booking.guestUsername ?? "Guest"}</span>
+                  <span className="truncate text-[13px] text-[#64748a]">
+                    {booking.propertyName} · {booking.roomName}
+                  </span>
+                  <span className="truncate text-xs text-[#94a3b8]">{bookingNote(booking)}</span>
+                </span>
+              </div>
+
+              <div>
+                <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", pill.box)}>
+                  <Image src={pill.dot} alt="" width={6} height={6} />
+                  {pill.label}
+                </span>
+              </div>
+
+              <span className="whitespace-nowrap text-[15px] font-medium text-[#0f172a]">{formatMoney(booking.price.total, booking.price.currency ?? "GHS")}</span>
+
+              <div className="flex flex-col gap-0.5 leading-[1.4]">
+                <span className="flex items-center gap-2">
+                  <span className="whitespace-nowrap text-sm text-[#0f172a]">{dateRange(booking.checkIn, booking.checkOut)}</span>
+                  {depositHeld && <span className="whitespace-nowrap rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-medium text-[#b45309]">Deposit held</span>}
+                </span>
+                <span className="whitespace-nowrap text-xs text-[#64748a]">{refunded ? "Refunded in full" : `${nightCount} ${nightCount === 1 ? "night" : "nights"}`}</span>
+              </div>
+
+              <span className="text-right text-[15px] font-medium text-[#0f172a]">{booking.guests}</span>
+
+              <div className="flex items-center justify-end gap-3">
+                {depositHeld ? (
+                  <button type="button" disabled={act.isPending} onClick={() => act.mutate({ id: booking.id, action: "release-deposit" })} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50 disabled:opacity-60">
+                    Release deposit
+                  </button>
+                ) : (
+                  <button type="button" onClick={comingSoon(active ? "Messaging guests" : "Booking details")} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
+                    {active ? "Message" : "View"}
+                  </button>
+                )}
+                {active && (
+                  <RowMenu
+                    open={menuFor === booking.id}
+                    onToggle={() => setMenuFor(menuFor === booking.id ? null : booking.id)}
+                    onClose={() => setMenuFor(null)}
+                    items={[
+                      { label: "Mark completed", run: () => act.mutate({ id: booking.id, action: "complete" }) },
+                      { label: "No-show", run: () => act.mutate({ id: booking.id, action: "no-show" }) },
+                      { label: "Cancel and refund guest", run: () => act.mutate({ id: booking.id, action: "cancel" }) },
+                    ]}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {!loading && shown.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">{reservations.isError ? errorMessage(reservations.error) : "No bookings yet."}</p>}
       </section>
     </>
   );

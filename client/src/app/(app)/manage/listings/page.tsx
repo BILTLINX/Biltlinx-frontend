@@ -70,7 +70,7 @@ const STATUS_PILL: Record<ListingStatus, { label: string; box: string; dot: stri
 };
 
 /** The columns of the table, so the header and every row line up. */
-const COLUMNS = "grid grid-cols-[320px_110px_160px_180px_100px_minmax(0,1fr)] items-center";
+const COLUMNS = "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.5fr)_72px_190px] items-center gap-x-6";
 
 type RowAction = Exclude<ListingAction, "delete">;
 
@@ -284,82 +284,78 @@ function ManageListings() {
               })}
             </div>
 
-            <div className="overflow-x-auto">
-              <div className="min-w-[1180px]">
-                <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
-                  <span>Listing</span>
-                  <span>Status</span>
-                  <span>Price</span>
-                  <span>Availability</span>
-                  <span className="pr-8 text-right">Enquiries</span>
-                  <span />
-                </div>
-
-                {pending &&
-                  [0, 1, 2].map((n) => (
-                    <div key={n} className="border-t border-[#eef2f6] p-4">
-                      <Skeleton className="h-12 w-full" />
-                    </div>
-                  ))}
-
-                {rows.map((row, index) => {
-                  const property = row.kind === "property" ? propertyById.get(row.id) : undefined;
-                  const pill = STATUS_PILL[row.status];
-                  return (
-                    <div key={row.key} className={cn(COLUMNS, "h-20 px-6 py-4 hover:bg-[#fbfcfe]", index > 0 && "border-t border-[#eef2f6]")}>
-                      <Link href={row.href} className="flex min-w-0 items-center gap-4 pr-4">
-                        <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
-                          <Image src={row.image} alt="" fill className="object-cover" sizes="56px" />
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col gap-px leading-[1.4]">
-                          <span className="truncate text-[15px] font-medium text-[#0f172a]">{row.title}</span>
-                          <span className="truncate text-[13px] text-[#64748a]">{row.meta}</span>
-                          {row.details.length > 0 && <span className="truncate text-xs text-[#94a3b8]">{row.details.join(" · ")}</span>}
-                        </span>
-                      </Link>
-
-                      <div>
-                        <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", pill.box)}>
-                          <Image src={pill.dot} alt="" width={6} height={6} />
-                          {pill.label}
-                        </span>
-                      </div>
-
-                      <span className="whitespace-nowrap text-[15px] font-medium text-[#0f172a]">{row.price}</span>
-
-                      <div className="flex flex-col gap-0.5 leading-[1.4]">
-                        {property ? (
-                          <>
-                            <span className="flex items-center gap-2">
-                              <span className="whitespace-nowrap text-sm text-[#0f172a]">{property.availability}</span>
-                              {property.isStale && <span className="rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-medium text-[#b45309]">Confirm</span>}
-                            </span>
-                            <span className="whitespace-nowrap text-xs text-[#64748a]">Confirmed {formatDate(property.lastConfirmedAt)}</span>
-                          </>
-                        ) : (
-                          <span className="text-sm text-[#94a3b8]">—</span>
-                        )}
-                      </div>
-
-                      {/* Enquiries are counted for the whole workspace, not for each listing, so there is no figure to show per row yet. */}
-                      <span className="pr-8 text-right text-[15px] font-medium text-[#0f172a]">—</span>
-
-                      <div className="flex items-center justify-end gap-3 whitespace-nowrap">
-                        <Link href={row.href} className="text-sm font-medium text-[#1465e6] hover:underline">
-                          Preview
-                        </Link>
-                        <button type="button" onClick={() => editRow(row)} className="rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
-                          Edit
-                        </button>
-                        <RowMenu open={menuFor === row.key} onToggle={() => setMenuFor(menuFor === row.key ? null : row.key)} onClose={() => setMenuFor(null)} items={menuItems(row)} />
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {!pending && rows.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">{failure ? errorMessage(failure) : "No listings match."}</p>}
-              </div>
+            <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
+              <span>Listing</span>
+              <span>Status</span>
+              <span>Price</span>
+              <span>Availability</span>
+              <span className="text-right">Enquiries</span>
+              <span />
             </div>
+
+            {pending &&
+              [0, 1, 2].map((n) => (
+                <div key={n} className="border-t border-[#eef2f6] p-4">
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ))}
+
+            {rows.map((row, index) => {
+              const property = row.kind === "property" ? propertyById.get(row.id) : undefined;
+              const pill = STATUS_PILL[row.status];
+              return (
+                <div key={row.key} className={cn(COLUMNS, "h-20 px-6 py-4 hover:bg-[#fbfcfe]", index > 0 && "border-t border-[#eef2f6]")}>
+                  <Link href={row.href} className="flex min-w-0 items-center gap-4">
+                    <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
+                      <Image src={row.image} alt="" fill className="object-cover" sizes="56px" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-px leading-[1.4]">
+                      <span className="truncate text-[15px] font-medium text-[#0f172a]">{row.title}</span>
+                      <span className="truncate text-[13px] text-[#64748a]">{row.meta}</span>
+                      {row.details.length > 0 && <span className="truncate text-xs text-[#94a3b8]">{row.details.join(" · ")}</span>}
+                    </span>
+                  </Link>
+
+                  <div>
+                    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", pill.box)}>
+                      <Image src={pill.dot} alt="" width={6} height={6} />
+                      {pill.label}
+                    </span>
+                  </div>
+
+                  <span className="whitespace-nowrap text-[15px] font-medium text-[#0f172a]">{row.price}</span>
+
+                  <div className="flex flex-col gap-0.5 leading-[1.4]">
+                    {property ? (
+                      <>
+                        <span className="flex items-center gap-2">
+                          <span className="whitespace-nowrap text-sm text-[#0f172a]">{property.availability}</span>
+                          {property.isStale && <span className="rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-medium text-[#b45309]">Confirm</span>}
+                        </span>
+                        <span className="whitespace-nowrap text-xs text-[#64748a]">Confirmed {formatDate(property.lastConfirmedAt)}</span>
+                      </>
+                    ) : (
+                      <span className="text-sm text-[#94a3b8]">—</span>
+                    )}
+                  </div>
+
+                  {/* Enquiries are counted for the whole workspace, not for each listing, so there is no figure to show per row yet. */}
+                  <span className="text-right text-[15px] font-medium text-[#0f172a]">—</span>
+
+                  <div className="flex items-center justify-end gap-3 whitespace-nowrap">
+                    <Link href={row.href} className="text-sm font-medium text-[#1465e6] hover:underline">
+                      Preview
+                    </Link>
+                    <button type="button" onClick={() => editRow(row)} className="rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
+                      Edit
+                    </button>
+                    <RowMenu open={menuFor === row.key} onToggle={() => setMenuFor(menuFor === row.key ? null : row.key)} onClose={() => setMenuFor(null)} items={menuItems(row)} />
+                  </div>
+                </div>
+              );
+            })}
+
+            {!pending && rows.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">{failure ? errorMessage(failure) : "No listings match."}</p>}
           </section>
         )}
         {showProperties && filter !== "drafts" && properties.hasNextPage && (

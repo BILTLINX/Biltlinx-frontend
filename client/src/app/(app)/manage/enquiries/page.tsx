@@ -65,7 +65,7 @@ function actionFor(lead: LeadCardDto) {
 }
 
 /** The columns of the table, so the header and every row line up. */
-const COLUMNS = "grid grid-cols-[320px_130px_160px_200px_100px_minmax(0,1fr)] items-center";
+const COLUMNS = "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.5fr)_72px_190px] items-center gap-x-6";
 
 /** Manage · Enquiries & leads (Figma node 1726:57138): who is waiting on you, every lead in one table, and the viewing requests and enquiries behind them. */
 export default function ManageEnquiriesPage() {
@@ -139,70 +139,68 @@ export default function ManageEnquiriesPage() {
           </div>
 
           {showTable && (
-            <div className="overflow-x-auto">
-              <div className="min-w-[1180px]">
-                <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
-                  <span>Person</span>
-                  <span>Stage</span>
-                  <span>Wants</span>
-                  <span>Last message</span>
-                  <span className="pr-8 text-right">Unread</span>
-                  <span />
-                </div>
-
-                {board.isPending && (
-                  <div className="border-t border-[#eef2f6] p-4">
-                    <Skeleton className="h-12 w-full" />
-                  </div>
-                )}
-
-                {shown.map((lead, index) => {
-                  const pill = pillFor(lead.stage);
-                  return (
-                    <div key={lead.id} className={cn(COLUMNS, "h-20 px-6 py-4", index > 0 && "border-t border-[#eef2f6]")}>
-                      <button type="button" onClick={() => setLeadId(lead.id)} className="flex min-w-0 items-center gap-4 pr-4 text-left">
-                        <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
-                          <Image src={FALLBACK_PROPERTY_IMAGE} alt="" fill sizes="56px" className="object-cover" />
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col gap-px leading-[1.4]">
-                          <span className="truncate text-[15px] font-medium text-[#0f172a]">{lead.prospect.username}</span>
-                          <span className="truncate text-[13px] text-[#64748a]">{lead.listingName}</span>
-                          <span className="truncate text-xs text-[#94a3b8]">{[`Asked ${formatRelative(lead.createdAt)}${lead.createdAt ? " ago" : ""}`, lead.source].filter(Boolean).join(" · ")}</span>
-                        </span>
-                      </button>
-
-                      <div>
-                        <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", pill.box)}>
-                          <Image src={pill.dot} alt="" width={6} height={6} />
-                          {STAGE_LABEL[lead.stage ?? ""] ?? lead.stage}
-                        </span>
-                      </div>
-
-                      {/* What the person wants is on the lead itself, not on the board card, so it is not shown here. */}
-                      <span className="truncate pr-3 text-[15px] font-medium text-[#0f172a]">{lead.nextActionNote ?? "—"}</span>
-
-                      <div className="flex flex-col gap-0.5 leading-[1.4]">
-                        <span className="flex items-center gap-2">
-                          <span className="whitespace-nowrap text-sm text-[#0f172a]">{formatDateTime(lead.updatedAt ?? lead.createdAt)}</span>
-                          {lead.followUpDue && <span className="whitespace-nowrap rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-medium text-[#b45309]">Follow-up due</span>}
-                        </span>
-                      </div>
-
-                      {/* There is no unread count per lead yet. */}
-                      <span className="pr-8 text-right text-[15px] font-medium text-[#0f172a]">—</span>
-
-                      <div className="flex items-center justify-end gap-3">
-                        <button type="button" onClick={() => setLeadId(lead.id)} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
-                          {actionFor(lead)}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {!board.isPending && shown.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">{board.isError ? errorMessage(board.error) : "No enquiries match."}</p>}
-              </div>
+            <>
+            <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
+              <span>Person</span>
+              <span>Stage</span>
+              <span>Wants</span>
+              <span>Last message</span>
+              <span className="text-right">Unread</span>
+              <span />
             </div>
+
+            {board.isPending && (
+              <div className="border-t border-[#eef2f6] p-4">
+                <Skeleton className="h-12 w-full" />
+              </div>
+            )}
+
+            {shown.map((lead, index) => {
+              const pill = pillFor(lead.stage);
+              return (
+                <div key={lead.id} className={cn(COLUMNS, "h-20 px-6 py-4", index > 0 && "border-t border-[#eef2f6]")}>
+                  <button type="button" onClick={() => setLeadId(lead.id)} className="flex min-w-0 items-center gap-4 text-left">
+                    <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
+                      <Image src={FALLBACK_PROPERTY_IMAGE} alt="" fill sizes="56px" className="object-cover" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-px leading-[1.4]">
+                      <span className="truncate text-[15px] font-medium text-[#0f172a]">{lead.prospect.username}</span>
+                      <span className="truncate text-[13px] text-[#64748a]">{lead.listingName}</span>
+                      <span className="truncate text-xs text-[#94a3b8]">{[`Asked ${formatRelative(lead.createdAt)}${lead.createdAt ? " ago" : ""}`, lead.source].filter(Boolean).join(" · ")}</span>
+                    </span>
+                  </button>
+
+                  <div>
+                    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", pill.box)}>
+                      <Image src={pill.dot} alt="" width={6} height={6} />
+                      {STAGE_LABEL[lead.stage ?? ""] ?? lead.stage}
+                    </span>
+                  </div>
+
+                  {/* What the person wants is on the lead itself, not on the board card, so it is not shown here. */}
+                  <span className="truncate pr-3 text-[15px] font-medium text-[#0f172a]">{lead.nextActionNote ?? "—"}</span>
+
+                  <div className="flex flex-col gap-0.5 leading-[1.4]">
+                    <span className="flex items-center gap-2">
+                      <span className="whitespace-nowrap text-sm text-[#0f172a]">{formatDateTime(lead.updatedAt ?? lead.createdAt)}</span>
+                      {lead.followUpDue && <span className="whitespace-nowrap rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-medium text-[#b45309]">Follow-up due</span>}
+                    </span>
+                  </div>
+
+                  {/* There is no unread count per lead yet. */}
+                  <span className="text-right text-[15px] font-medium text-[#0f172a]">—</span>
+
+                  <div className="flex items-center justify-end gap-3">
+                    <button type="button" onClick={() => setLeadId(lead.id)} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
+                      {actionFor(lead)}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+            {!board.isPending && shown.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">{board.isError ? errorMessage(board.error) : "No enquiries match."}</p>}
+            </>
           )}
 
           {!showTable && <div className="border-t border-[#eef2f6] bg-[#f8fafc] p-6">{tab === "viewings" ? <IncomingViewings /> : <SentByMe />}</div>}
