@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/shared/Logo";
-import { SplashScreen } from "@/components/shared/SplashScreen";
+import { BootScreen } from "@/components/shared/BootScreen";
 import { useSession } from "@/context/SessionContext";
 import { safeNextPath, signInPath } from "@/lib/api";
 
@@ -36,7 +36,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
 
-  return <SplashScreen status={status === "anonymous" ? "Taking you to sign in…" : "Getting things ready…"} />;
+  return <BootScreen status={status === "anonymous" ? "Taking you to sign in…" : "Getting things ready…"} />;
 }
 
 export function RedirectIfAuthenticated({ children }: { children: ReactNode }) {

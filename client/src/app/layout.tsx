@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "react-hot-toast";
 import { QueryProvider } from "@/components/providers/QueryProvider";
+import { SplashGate } from "@/components/providers/SplashGate";
 import { CompareProvider } from "@/context/CompareContext";
 import { OrganizationProvider } from "@/context/OrganizationContext";
 import { PostsProvider } from "@/context/PostsContext";
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <QueryProvider>
           <OrganizationProvider>
             <SessionProvider>
+              <SplashGate />
               <PostsProvider>
                 <CompareProvider>{children}</CompareProvider>
               </PostsProvider>

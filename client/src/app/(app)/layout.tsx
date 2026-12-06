@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { SplashScreen } from "@/components/shared/SplashScreen";
+import { BootScreen } from "@/components/shared/BootScreen";
 import { RequireAuth } from "@/components/providers/RequireAuth";
 import { ListingDialogHost } from "@/components/shared/ListingDialogHost";
 import { RequestModalHost } from "@/components/shared/RequestModalHost";
@@ -8,7 +8,7 @@ import { SearchProvider } from "@/context/SearchContext";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<SplashScreen />}>
+    <Suspense fallback={<BootScreen />}>
       <RequireAuth>
         <MessagingProvider>
           <SearchProvider>

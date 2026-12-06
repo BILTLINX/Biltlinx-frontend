@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { SplashScreen } from "@/components/shared/SplashScreen";
+import { BootScreen } from "@/components/shared/BootScreen";
 import { useSession } from "@/context/SessionContext";
 
 export default function Home() {
-  const { status, user } = useSession();
+  const { status } = useSession();
   const router = useRouter();
 
   useEffect(() => {
@@ -14,5 +14,5 @@ export default function Home() {
     else if (status === "anonymous" || status === "error") router.replace("/auth");
   }, [status, router]);
 
-  return <SplashScreen greeting={user ? `Welcome back, ${user.username}` : "Welcome to Biltlinx"} />;
+  return <BootScreen />;
 }
