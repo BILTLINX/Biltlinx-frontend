@@ -8,7 +8,6 @@ import { ManageHeader } from "@/components/shared/ManageHeader";
 import { ManageStat } from "@/components/shared/ManageOverviewParts";
 import { ManageTabs } from "@/components/shared/ManageTabs";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { RowMenu } from "@/components/shared/RowMenu";
 import { SelectField } from "@/components/shared/SelectField";
 import { useSearchTerm } from "@/context/SearchContext";
 import { comingSoonHref } from "@/lib/coming-soon";
@@ -40,7 +39,6 @@ export default function ManageRentPage() {
   const router = useRouter();
   const [tab, setTab] = useState<PaymentFilterKey>("all");
   const [month, setMonth] = useState(CURRENT_MONTH);
-  const [menuId, setMenuId] = useState<string | null>(null);
   const comingSoon = (feature: string) => () => router.push(comingSoonHref(feature));
 
   const needle = useSearchTerm();
@@ -131,18 +129,9 @@ export default function ManageRentPage() {
               <span className="text-right text-[15px] font-medium text-[#0f172a]">{payment.daysLate ?? "—"}</span>
 
               <div className="flex items-center justify-end gap-3">
-                <button type="button" onClick={comingSoon(payment.action)} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
+                <button type="button" onClick={comingSoon(payment.action)} className="w-36 whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
                   {payment.action}
                 </button>
-                <RowMenu
-                  open={menuId === payment.id}
-                  onToggle={() => setMenuId(menuId === payment.id ? null : payment.id)}
-                  onClose={() => setMenuId(null)}
-                  items={[
-                    { label: "View payment", run: comingSoon("Payment details") },
-                    { label: "Message tenant", run: comingSoon("Messaging tenants") },
-                  ]}
-                />
               </div>
             </div>
           ))}

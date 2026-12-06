@@ -8,7 +8,6 @@ import { ManageHeader } from "@/components/shared/ManageHeader";
 import { ManageStat } from "@/components/shared/ManageOverviewParts";
 import { ManageTabs } from "@/components/shared/ManageTabs";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { RowMenu } from "@/components/shared/RowMenu";
 import { SelectField } from "@/components/shared/SelectField";
 import { useSearchTerm } from "@/context/SearchContext";
 import { comingSoonHref } from "@/lib/coming-soon";
@@ -39,7 +38,6 @@ export default function ManageInspectionsPage() {
   const router = useRouter();
   const [tab, setTab] = useState<InspectionFilterKey>("all");
   const [property, setProperty] = useState("all");
-  const [menuId, setMenuId] = useState<string | null>(null);
   const comingSoon = (feature: string) => () => router.push(comingSoonHref(feature));
 
   const needle = useSearchTerm();
@@ -129,18 +127,9 @@ export default function ManageInspectionsPage() {
               <span className="text-right text-[15px] font-medium text-[#0f172a]">{inspection.issues ?? "—"}</span>
 
               <div className="flex items-center justify-end gap-3">
-                <button type="button" onClick={comingSoon(inspection.action)} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
+                <button type="button" onClick={comingSoon(inspection.action)} className="w-36 whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
                   {inspection.action}
                 </button>
-                <RowMenu
-                  open={menuId === inspection.id}
-                  onToggle={() => setMenuId(menuId === inspection.id ? null : inspection.id)}
-                  onClose={() => setMenuId(null)}
-                  items={[
-                    { label: "View inspection", run: comingSoon("Inspection report") },
-                    { label: "Message tenant", run: comingSoon("Messaging tenants") },
-                  ]}
-                />
               </div>
             </div>
           ))}

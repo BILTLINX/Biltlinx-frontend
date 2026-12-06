@@ -213,11 +213,8 @@ export default function ManagePropertiesPage() {
                     <span className="text-right text-[15px] font-medium text-[#0f172a]">{property.repairs ?? "—"}</span>
 
                     <div className="flex items-center justify-end gap-3">
-                      <button type="button" onClick={comingSoon(property.action)} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
+                      <button type="button" onClick={comingSoon(property.action)} className="w-36 whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
                         {property.action}
-                      </button>
-                      <button type="button" aria-label={`More actions for ${property.name}`} onClick={comingSoon("Property actions")} className="flex rounded-lg p-1.5 hover:bg-gray-50">
-                        <Image src="/icons/manage-more.svg" alt="" width={20} height={20} />
                       </button>
                     </div>
                   </div>

@@ -7,6 +7,7 @@ import { AnchoredPanel } from "@/components/shared/AnchoredPanel";
 /** The "⋯" button at the end of a Manage table row, and the menu of actions it opens. */
 export function RowMenu({ open, onToggle, onClose, items }: { open: boolean; onToggle: () => void; onClose: () => void; items: { label: string; run: () => void }[] }) {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  if (items.length === 0) return null;
   return (
     <>
       <button ref={triggerRef} type="button" aria-label="More actions" aria-expanded={open} onClick={onToggle} className="flex rounded-lg p-1.5 hover:bg-gray-50">

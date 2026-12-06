@@ -9,7 +9,6 @@ import { ManageHeader } from "@/components/shared/ManageHeader";
 import { ManageStat } from "@/components/shared/ManageOverviewParts";
 import { ArtisanTabs } from "@/components/shared/ManageTabs";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { RowMenu } from "@/components/shared/RowMenu";
 import { SelectField } from "@/components/shared/SelectField";
 import { useSearchTerm } from "@/context/SearchContext";
 import { comingSoonHref } from "@/lib/coming-soon";
@@ -37,7 +36,6 @@ export default function ArtisanJobsPage() {
   const [filter, setFilter] = useState<JobFilterKey>("all");
   const [stageFilter, setStageFilter] = useState<JobStage | "all">("all");
   const [stages, setStages] = useState<Record<string, JobStage>>(() => Object.fromEntries(ARTISAN_JOBS.map((job) => [job.id, job.stage])));
-  const [menuFor, setMenuFor] = useState<string | null>(null);
   const comingSoon = (feature: string) => () => router.push(comingSoonHref(feature));
 
   const jobs = ARTISAN_JOBS.map((job) => ({ ...job, stage: stages[job.id] }));
@@ -147,15 +145,6 @@ export default function ArtisanJobsPage() {
                   <button type="button" onClick={action.run} className={cn(BUTTON, "w-36")}>
                     {action.label}
                   </button>
-                  <RowMenu
-                    open={menuFor === job.id}
-                    onToggle={() => setMenuFor(menuFor === job.id ? null : job.id)}
-                    onClose={() => setMenuFor(null)}
-                    items={[
-                      { label: "Job details", run: comingSoon("Job details") },
-                      { label: "Message client", run: comingSoon("Messages") },
-                    ]}
-                  />
                 </div>
               </div>
             );
