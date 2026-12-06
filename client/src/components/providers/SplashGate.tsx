@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 /** The cards fan out before the line starts. */
 const ENTER_MS = 500;
 /** How long the link line takes to run end to end. */
-const LINK_MS = 1800;
+const LINK_MS = 2800;
 /** The finished picture is held, then faded into the page. */
-const HOLD_MS = 400;
+const HOLD_MS = 600;
 const FADE_MS = 450;
 /** While the session is still loading the line stops here, short of the last card. */
 const WAITING_AT = 0.85;

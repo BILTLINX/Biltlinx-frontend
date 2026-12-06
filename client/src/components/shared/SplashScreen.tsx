@@ -171,15 +171,6 @@ export function SplashScreen({ progress, waiting }: SplashScreenProps) {
         Loading Biltlinx
       </span>
 
-      <div aria-hidden className={cn("pointer-events-none absolute left-1/2 top-0 h-full w-[1440px] -translate-x-1/2 transition-opacity duration-500", done && "opacity-0")}>
-        <div className="absolute left-[40px] top-[-60px] h-[880px] w-[1360px]">
-          <Image src="/icons/splash-glow-blue.svg" alt="" fill />
-        </div>
-        <div className="absolute left-[720px] top-[420px] h-[860px] w-[1060px]">
-          <Image src="/icons/splash-glow-green.svg" alt="" fill />
-        </div>
-      </div>
-
       <div className="absolute left-4 top-4 h-12 w-24 sm:left-14 sm:top-9 sm:h-16 sm:w-32">
         <Image src="/images/splash/logo.png" alt="Biltlinx" fill loading="eager" sizes="128px" className="object-contain" />
       </div>
