@@ -1,6 +1,6 @@
 // Stand-ins for what the Manage (private workspace) API will return until it exists.
 
-export const MANAGE_ROLES = ["Landlord", "Host", "Agent", "Developer", "Artisan", "Professional"] as const;
+export const MANAGE_ROLES = ["Landlord", "Artisan", "Professional"] as const;
 
 /** Roles that have their own Manage workspace; the others share the landlord overview. */
 export const ROLE_HOMES: Partial<Record<(typeof MANAGE_ROLES)[number], string>> = { Artisan: "/manage/artisan", Professional: "/manage/professional" };
@@ -95,133 +95,105 @@ export const WORKSPACES: Workspace[] = [
   { id: "org", name: "Price Property Services", note: "Organisation · Business plan" },
 ];
 
-// Properties & units (Figma node 1057:28513)
+// Properties & units (Figma node 1727:57482). Sample data: there is no rentals API yet.
 
-export type PropertyFlag = "overdue" | "vacant" | "repair";
+export type PropertyTone = "vacancy" | "ok" | "repair";
 
 export interface ManageProperty {
   id: string;
   name: string;
+  /** The kind of building and where it is. */
+  meta: string;
+  /** What is in it: units and bedrooms. */
+  details: string;
   area: string;
   image: string;
-  units: number;
-  occupied: number;
-  /** Monthly rent in GHS; 0 when the owner lives there. */
+  status: { tone: PropertyTone; label: string };
+  /** Rent per month in GHS across all units. */
   rent: number;
-  rentNote?: string;
-  flag?: { kind: PropertyFlag; label: string };
+  units: number;
+  let: number;
+  letNote: string;
+  badge?: string;
+  repairs?: number;
+  action: string;
 }
 
 export const MANAGE_PROPERTIES: ManageProperty[] = [
-  { id: "adenta-a", name: "Adenta Heights · Block A", area: "Adenta, Accra", image: "/images/marketplace/property-sale.jpg", units: 12, occupied: 11, rent: 33600, flag: { kind: "overdue", label: "1 overdue" } },
-  { id: "airport-flats", name: "Airport Residential Flats", area: "Airport Res., Accra", image: "/images/marketplace/development.jpg", units: 6, occupied: 5, rent: 21000, flag: { kind: "vacant", label: "1 vacant" } },
-  { id: "east-legon", name: "East Legon 3-bed", area: "East Legon, Accra", image: "/images/marketplace/property-tower.jpg", units: 1, occupied: 1, rent: 6500 },
-  { id: "oyarifa", name: "Oyarifa townhouse", area: "Oyarifa, Accra", image: "/images/marketplace/property-curved.jpg", units: 1, occupied: 1, rent: 3800 },
-  { id: "spintex", name: "Spintex shop units", area: "Spintex, Accra", image: "/images/marketplace/rental.jpg", units: 3, occupied: 2, rent: 3500, flag: { kind: "repair", label: "Under repair" } },
-  { id: "tema", name: "Tema Comm. 25 duplex", area: "Tema, Greater Accra", image: "/images/marketplace/property-sale.jpg", units: 1, occupied: 1, rent: 0, rentNote: "owner use" },
+  { id: "adenta-court", name: "Adenta Court", meta: "Apartments · Adenta · Accra", details: "12 units · 2 and 3 bed", area: "Adenta", image: "/images/manage/property-1.jpg", status: { tone: "vacancy", label: "Vacancy" }, rent: 42000, units: 12, let: 10, letNote: "2 empty since November", repairs: 1, action: "List vacancy" },
+  { id: "osu-shops", name: "Osu Shops", meta: "Commercial · Osu · Accra", details: "4 shops · Oxford Street", area: "Osu", image: "/images/manage/property-2.jpg", status: { tone: "vacancy", label: "Vacancy" }, rent: 18000, units: 4, let: 3, letNote: "Shop 4 is empty", action: "List vacancy" },
+  { id: "east-legon", name: "East Legon Residence", meta: "House · East Legon · Accra", details: "1 unit · 4 bed", area: "East Legon", image: "/images/manage/property-3.jpg", status: { tone: "ok", label: "Fully let" }, rent: 9500, units: 1, let: 1, letNote: "Lease runs to Jun 2027", action: "View units" },
+  { id: "tema-townhouses", name: "Tema Townhouses", meta: "Townhouses · Tema Comm. 25", details: "4 units · 3 bed", area: "Tema", image: "/images/manage/property-4.jpg", status: { tone: "repair", label: "Repair" }, rent: 5000, units: 4, let: 4, letNote: "", badge: "Roof leak", repairs: 2, action: "See repairs" },
 ];
 
-export type UnitStatus = "paid" | "renewal" | "overdue" | "listed" | "repair";
+// Tenancies (Figma node 1727:58712)
 
-export interface ManageUnit {
-  id: string;
-  unit: string;
-  tenant?: { name: string; since: string; avatar: string };
-  rent: number;
-  leaseEnds?: string;
-  status: { kind: UnitStatus; label: string };
-  action: { label: string; kind: "view" | "renew" | "remind" | "listing" };
-}
+export type LeaseFilterKey = "all" | "renewal" | "moving" | "overdue" | "past";
 
-export const MANAGE_UNITS: Record<string, ManageUnit[]> = {
-  "adenta-a": [
-    { id: "a1", unit: "A1", tenant: { name: "Kwesi Appiah", since: "Since Mar 2024", avatar: "/images/manage/tenant-kwesi.jpg" }, rent: 2800, leaseEnds: "28 Feb 2027", status: { kind: "paid", label: "Paid" }, action: { label: "View", kind: "view" } },
-    { id: "a2", unit: "A2", tenant: { name: "Efua Mensah", since: "Since Jan 2025", avatar: "/images/manage/tenant-efua.jpg" }, rent: 2800, leaseEnds: "31 Dec 2026", status: { kind: "renewal", label: "Renewal due" }, action: { label: "Renew", kind: "renew" } },
-    { id: "a3", unit: "A3", tenant: { name: "Yaw Darko", since: "Since Jun 2023", avatar: "/images/manage/tenant-yaw.jpg" }, rent: 3000, leaseEnds: "31 May 2027", status: { kind: "overdue", label: "Overdue 12 days" }, action: { label: "Remind", kind: "remind" } },
-    { id: "a4", unit: "A4", rent: 2800, status: { kind: "listed", label: "Listed" }, action: { label: "View listing", kind: "listing" } },
-  ],
-  "airport-flats": [
-    { id: "f1", unit: "Flat 1", tenant: { name: "Kwesi Appiah", since: "Since Aug 2024", avatar: "/images/manage/tenant-kwesi.jpg" }, rent: 3500, leaseEnds: "31 Jul 2027", status: { kind: "paid", label: "Paid" }, action: { label: "View", kind: "view" } },
-    { id: "f2", unit: "Flat 2", tenant: { name: "Efua Mensah", since: "Since Feb 2025", avatar: "/images/manage/tenant-efua.jpg" }, rent: 3500, leaseEnds: "31 Jan 2027", status: { kind: "paid", label: "Paid" }, action: { label: "View", kind: "view" } },
-    { id: "f3", unit: "Flat 3", rent: 3500, status: { kind: "listed", label: "Listed" }, action: { label: "View listing", kind: "listing" } },
-  ],
-  "east-legon": [{ id: "e1", unit: "House", tenant: { name: "Yaw Darko", since: "Since Sep 2024", avatar: "/images/manage/tenant-yaw.jpg" }, rent: 6500, leaseEnds: "31 Aug 2027", status: { kind: "paid", label: "Paid" }, action: { label: "View", kind: "view" } }],
-  oyarifa: [{ id: "o1", unit: "House", tenant: { name: "Efua Mensah", since: "Since Mar 2025", avatar: "/images/manage/tenant-efua.jpg" }, rent: 3800, leaseEnds: "28 Feb 2027", status: { kind: "paid", label: "Paid" }, action: { label: "View", kind: "view" } }],
-  spintex: [
-    { id: "s1", unit: "Shop 1", tenant: { name: "Kwesi Appiah", since: "Since Jan 2024", avatar: "/images/manage/tenant-kwesi.jpg" }, rent: 1800, leaseEnds: "31 Dec 2026", status: { kind: "paid", label: "Paid" }, action: { label: "View", kind: "view" } },
-    { id: "s2", unit: "Shop 2", tenant: { name: "Yaw Darko", since: "Since May 2024", avatar: "/images/manage/tenant-yaw.jpg" }, rent: 1700, leaseEnds: "30 Apr 2027", status: { kind: "paid", label: "Paid" }, action: { label: "View", kind: "view" } },
-    { id: "s3", unit: "Shop 3", rent: 1700, status: { kind: "repair", label: "Under repair" }, action: { label: "View", kind: "view" } },
-  ],
-  tema: [{ id: "t1", unit: "Duplex", tenant: { name: "Madeline Price", since: "Owner", avatar: "/images/manage/tenant-efua.jpg" }, rent: 0, status: { kind: "paid", label: "Owner use" }, action: { label: "View", kind: "view" } }],
-};
-
-export const PROPERTY_FILTERS = ["All", "Occupied", "Vacant", "Under repair"] as const;
-export type PropertyFilterKey = (typeof PROPERTY_FILTERS)[number];
-
-export function matchesPropertyFilter(property: ManageProperty, filter: PropertyFilterKey) {
-  if (filter === "Occupied") return property.occupied === property.units;
-  if (filter === "Vacant") return property.occupied < property.units;
-  if (filter === "Under repair") return property.flag?.kind === "repair";
-  return true;
-}
-
-// Tenancies (Figma node 1057:28936)
-
-export type TenancyKind = "active" | "renewal" | "ending" | "signing";
-
-export interface Tenancy {
+export interface ManageLease {
   id: string;
   tenant: string;
-  avatar: string;
-  /** The line under the name: a masked phone, a verification note or the signing state. */
-  note?: string;
+  /** The property and unit, shown under the tenant's name. */
   unit: string;
+  details: string;
+  image: string;
+  /** The tab this lease is listed under besides All; active and signing leases have none. */
+  filter?: Exclude<LeaseFilterKey, "all" | "past">;
+  status: { tone: DocumentTone; label: string };
   rent: number;
-  term: string;
-  deposit: number;
-  status: { kind: TenancyKind; label: string };
+  ends: string;
+  badge?: string;
+  endsNote?: string;
+  daysLeft: number | null;
+  action: string;
 }
 
-export const TENANCIES: Tenancy[] = [
-  { id: "t1", tenant: "Efua Mensah", avatar: "/images/manage/tenant-efua.jpg", note: "+233 24 *** 4471", unit: "Adenta Heights · A2", rent: 2800, term: "Jan 2025 – Dec 2026", deposit: 5600, status: { kind: "renewal", label: "Renewal due" } },
-  { id: "t2", tenant: "Yaw Darko", avatar: "/images/manage/tenant-yaw.jpg", note: "ID verified ✓", unit: "Adenta Heights · A3", rent: 3000, term: "Jun 2023 – May 2027", deposit: 6000, status: { kind: "active", label: "Active" } },
-  { id: "t3", tenant: "Kwesi Appiah", avatar: "/images/manage/tenant-kwesi.jpg", note: "ID verified ✓", unit: "Adenta Heights · A1", rent: 2800, term: "Mar 2024 – Feb 2027", deposit: 5600, status: { kind: "active", label: "Active" } },
-  { id: "t4", tenant: "Nana Ama Serwaa", avatar: "/images/manage/tenant-nana.jpg", note: "ID verified ✓", unit: "Airport Res. · Flat 3", rent: 4200, term: "Nov 2024 – Oct 2026", deposit: 8400, status: { kind: "ending", label: "Ends in 13 days" } },
-  { id: "t5", tenant: "Daniel Kumi", avatar: "/images/manage/tenant-daniel.jpg", unit: "East Legon 3-bed", rent: 6500, term: "Sep 2025 – Aug 2027", deposit: 13000, status: { kind: "active", label: "Active" } },
-  { id: "t6", tenant: "Akosua Frimpong", avatar: "/images/manage/tenant-akosua.jpg", note: "Signing", unit: "Airport Res. · Flat 5", rent: 3500, term: "Starts 1 Nov 2026", deposit: 7000, status: { kind: "signing", label: "Awaiting signature" } },
+export const MANAGE_LEASES: ManageLease[] = [
+  { id: "kofi-boateng", tenant: "Kofi Boateng", unit: "Adenta Court · Unit 1A", details: "2 bed · Since Jul 2025", image: "/images/manage/property-1.jpg", filter: "overdue", status: { tone: "urgent", label: "Overdue" }, rent: 3500, ends: "30 Jun 2027", badge: "GHS 3,500 late", daysLeft: 206, action: "Remind" },
+  { id: "adwoa-mensah", tenant: "Adwoa Mensah", unit: "Osu Shops · Shop 2", details: "Since Mar 2024", image: "/images/manage/property-2.jpg", filter: "overdue", status: { tone: "urgent", label: "Overdue" }, rent: 4500, ends: "31 Dec 2026", endsNote: "Notice given 1 Nov", daysLeft: 25, action: "Remind" },
+  { id: "kwesi-appiah", tenant: "Kwesi Appiah", unit: "Adenta Court · Unit 3B", details: "2 bed · Since Jan 2025", image: "/images/manage/property-1.jpg", filter: "renewal", status: { tone: "unsigned", label: "Renewal" }, rent: 3500, ends: "31 Jan 2027", endsNote: "Renewal not offered yet", daysLeft: 56, action: "Offer renewal" },
+  { id: "akosua-frimpong", tenant: "Akosua Frimpong", unit: "Adenta Court · Unit 4C", details: "Lease starts 1 Jan 2027", image: "/images/manage/property-1.jpg", status: { tone: "unsigned", label: "Signing" }, rent: 3500, ends: "31 Dec 2027", endsNote: "Waiting on tenant signature", daysLeft: null, action: "Remind" },
+  { id: "ekua-addo", tenant: "Ekua Addo", unit: "Osu Shops · Shop 3", details: "Since Jan 2023", image: "/images/manage/property-2.jpg", filter: "moving", status: { tone: "later", label: "Moving out" }, rent: 4500, ends: "31 Dec 2026", endsNote: "Move-out check not booked", daysLeft: 25, action: "Plan move-out" },
+  { id: "efua-owusu", tenant: "Efua Owusu", unit: "East Legon Residence", details: "4 bed · Since Jul 2024", image: "/images/manage/property-3.jpg", status: { tone: "ok", label: "Active" }, rent: 9500, ends: "30 Jun 2027", daysLeft: 206, action: "Message" },
 ];
 
-export const TENANCY_FILTERS = [
-  { key: "active", label: "Active", count: 21 },
-  { key: "renewal", label: "Renewal due", count: 4 },
-  { key: "ending", label: "Ending", count: 1 },
-  { key: "past", label: "Past", count: 37 },
-] as const;
+/** The tab counts and health figures cover all of the landlord's leases, not just the sample rows above. */
+export const LEASE_TAB_COUNTS: Record<LeaseFilterKey, number> = { all: 21, renewal: 4, moving: 1, overdue: 2, past: 37 };
+export const LEASE_DEPOSITS_HELD = 82000;
 
-export type TenancyFilterKey = (typeof TENANCY_FILTERS)[number]["key"];
+// Rent & payments (Figma node 1728:58454)
 
-export function matchesTenancyFilter(tenancy: Tenancy, filter: TenancyFilterKey) {
-  if (filter === "active") return true;
-  if (filter === "past") return false;
-  return tenancy.status.kind === filter;
+export type PaymentFilterKey = "all" | "overdue" | "due" | "paid" | "payouts";
+
+export interface ManagePayment {
+  id: string;
+  tenant: string;
+  unit: string;
+  /** The line under the unit, such as "December rent". */
+  note: string;
+  image: string;
+  /** The tab this payment is listed under besides All. */
+  filter: Exclude<PaymentFilterKey, "all" | "payouts">;
+  status: { tone: DocumentTone; label: string };
+  amount: number;
+  dueDate: string;
+  dueNote?: string;
+  daysLate: number | null;
+  action: string;
 }
 
-export const MOVE_OUT_CHECKLIST = [
-  { id: "notice", label: "Notice received", done: true },
-  { id: "inspection", label: "Exit inspection booked · 30 Oct", done: true },
-  { id: "meters", label: "Meter readings", done: false },
-  { id: "deposit", label: "Deposit settlement", done: false },
-  { id: "relist", label: "Relist the unit", done: false },
+export const MANAGE_PAYMENTS: ManagePayment[] = [
+  { id: "adwoa-mensah", tenant: "Adwoa Mensah", unit: "Osu Shops · Shop 2", note: "December rent", image: "/images/manage/property-2.jpg", filter: "overdue", status: { tone: "urgent", label: "Overdue" }, amount: 4500, dueDate: "1 Dec 2026", dueNote: "No reply to reminder", daysLate: 5, action: "Remind" },
+  { id: "kofi-boateng", tenant: "Kofi Boateng", unit: "Adenta Court · Unit 1A", note: "December rent", image: "/images/manage/property-1.jpg", filter: "overdue", status: { tone: "urgent", label: "Overdue" }, amount: 3500, dueDate: "1 Dec 2026", dueNote: "Reminder sent 3 Dec", daysLate: 5, action: "Remind" },
+  { id: "kwesi-appiah", tenant: "Kwesi Appiah", unit: "Adenta Court · Unit 3B", note: "December rent", image: "/images/manage/property-1.jpg", filter: "due", status: { tone: "unsigned", label: "Due" }, amount: 3500, dueDate: "8 Dec 2026", dueNote: "In 2 days", daysLate: null, action: "Remind" },
+  { id: "akosua-frimpong", tenant: "Akosua Frimpong", unit: "Adenta Court · Unit 4C", note: "December rent", image: "/images/manage/property-1.jpg", filter: "due", status: { tone: "unsigned", label: "Due" }, amount: 3500, dueDate: "9 Dec 2026", dueNote: "In 3 days", daysLate: null, action: "Remind" },
+  { id: "yaw-darko", tenant: "Yaw Darko", unit: "Tema Townhouses · No. 2", note: "December rent", image: "/images/manage/property-4.jpg", filter: "due", status: { tone: "unsigned", label: "Due" }, amount: 1250, dueDate: "10 Dec 2026", dueNote: "In 4 days", daysLate: null, action: "Remind" },
+  { id: "efua-owusu", tenant: "Efua Owusu", unit: "East Legon Residence", note: "December rent · Paid 1 Dec", image: "/images/manage/property-3.jpg", filter: "paid", status: { tone: "ok", label: "Paid" }, amount: 9500, dueDate: "Paid 1 Dec 2026", daysLate: null, action: "Receipt" },
 ];
 
-// Rent & payments (Figma node 1057:29330)
-
-export const RENT_KPIS = [
-  { id: "collected", label: "Collected in Oct", icon: "/icons/wallet-01.svg", value: "GHS 62,200", note: "91% of expected", tone: "text-[#16a34a]" },
-  { id: "overdue", label: "Overdue", icon: "/icons/notification-03.svg", value: "GHS 6,200", note: "2 tenants", tone: "text-[#dc2626]" },
-  { id: "due", label: "Due next 7 days", icon: "/icons/calendar-03.svg", value: "GHS 9,800", note: "4 payments", tone: "text-gray-500" },
-  { id: "payout", label: "Next payout", icon: "/icons/analytics-01.svg", value: "GHS 58,300", note: "Fri 24 Oct · MTN MoMo", tone: "text-gray-500" },
-];
+/** The tab counts and health figures cover all of December's payments, not just the sample rows above. */
+export const PAYMENT_TAB_COUNTS: Record<PaymentFilterKey, number> = { all: 21, overdue: 2, due: 3, paid: 16, payouts: 4 };
+export const PAYMENT_MONTHS = ["December 2026", "November 2026", "October 2026"];
 
 /** Expected and collected rent per month, in thousands of GHS. */
 export const COLLECTION_CHART = [
@@ -238,202 +210,110 @@ export const OVERDUE_TENANTS = [
   { id: "kofi", name: "Kofi Boateng", note: "Spintex shop 2 · 5 days late", amount: 3200, avatar: "/images/manage/overdue-kofi.png" },
 ];
 
-export type PaymentKind = "received" | "overdue" | "payout";
+// Maintenance (Figma node 1728:59074)
 
-export interface Payment {
+export type RepairFilterKey = "open" | "noone" | "fixing" | "fixed";
+
+export interface ManageRepair {
   id: string;
-  date: string;
-  /** Absent for a payout to the landlord. */
-  tenant?: { name: string; avatar: string };
-  label?: string;
-  unit: string;
-  method: string;
-  amount: number;
-  status: { kind: PaymentKind; label: string };
-}
-
-export const PAYMENTS: Payment[] = [
-  { id: "p1", date: "21 Oct 2026", tenant: { name: "Daniel Kumi", avatar: "/images/manage/tenant-daniel.jpg" }, unit: "East Legon 3-bed", method: "Bank transfer", amount: 6500, status: { kind: "received", label: "Received" } },
-  { id: "p2", date: "20 Oct 2026", tenant: { name: "Efua Mensah", avatar: "/images/manage/tenant-efua.jpg" }, unit: "Adenta Heights · A2", method: "MTN MoMo", amount: 2800, status: { kind: "received", label: "Received" } },
-  { id: "p3", date: "17 Oct 2026", label: "Payout to you", unit: "All properties", method: "MTN MoMo ··· 0192", amount: 54100, status: { kind: "payout", label: "Paid out" } },
-  { id: "p4", date: "10 Oct 2026", tenant: { name: "Yaw Darko", avatar: "/images/manage/tenant-yaw.jpg" }, unit: "Adenta Heights · A3", method: "—", amount: 3000, status: { kind: "overdue", label: "Overdue" } },
-  { id: "p5", date: "05 Oct 2026", tenant: { name: "Kwesi Appiah", avatar: "/images/manage/tenant-kwesi.jpg" }, unit: "Adenta Heights · A1", method: "Card", amount: 2800, status: { kind: "received", label: "Received" } },
-];
-
-export const PAYMENT_FILTERS = ["All", "Received", "Overdue", "Payouts"] as const;
-export type PaymentFilterKey = (typeof PAYMENT_FILTERS)[number];
-
-export function matchesPaymentFilter(payment: Payment, filter: PaymentFilterKey) {
-  if (filter === "All") return true;
-  if (filter === "Payouts") return payment.status.kind === "payout";
-  return payment.status.kind === filter.toLowerCase();
-}
-
-// Maintenance (Figma node 1058:29006)
-
-export const MAINTENANCE_KPIS = [
-  { id: "open", label: "Open requests", icon: "/icons/wrench-01.svg", value: "7", note: "2 urgent", tone: "text-[#dc2626]" },
-  { id: "fix", label: "Avg. time to fix", icon: "/icons/clock-01.svg", value: "2.4 days", note: "−0.6 days vs Sep", tone: "text-[#16a34a]" },
-  { id: "spend", label: "Spend this month", icon: "/icons/wallet-01.svg", value: "GHS 4,850", note: "Budget GHS 6,000", tone: "text-gray-500" },
-  { id: "done", label: "Completed in Oct", icon: "/icons/checkmark-badge-01.svg", value: "18" },
-];
-
-export type WorkOrderStage = "new" | "assigned" | "progress" | "done";
-export type WorkOrderPriority = "Urgent" | "High" | "Medium" | "Low";
-
-export type WorkOrder = {
-  id: string;
-  stage: WorkOrderStage;
-  /** Shown instead of a priority pill once the job is paid. */
-  pill?: { label: string; kind: "paid" };
-  priority: WorkOrderPriority;
   title: string;
+  /** The property and unit, shown under the title. */
   place: string;
-  artisan?: { note: string; avatar: string };
-};
-
-export const WORK_ORDER_STAGES: { key: WorkOrderStage; label: string }[] = [
-  { key: "new", label: "New" },
-  { key: "assigned", label: "Assigned" },
-  { key: "progress", label: "In progress" },
-  { key: "done", label: "Done" },
-];
-
-export const WORK_ORDERS: WorkOrder[] = [
-  { id: "WO-1182", stage: "new", priority: "Urgent", title: "Burst pipe under kitchen sink", place: "Adenta A3 · reported by Yaw Darko" },
-  { id: "WO-1183", stage: "new", priority: "High", title: "Gate motor not closing", place: "Airport Res. · common area" },
-  { id: "WO-1176", stage: "assigned", priority: "Medium", title: "Re-wire bedroom sockets", place: "East Legon 3-bed", artisan: { note: "Kwabena · Electrician · quote GHS 650", avatar: "/images/manage/art-kwabena.png" } },
-  { id: "WO-1178", stage: "assigned", priority: "Medium", title: "AC not cooling · Flat 2", place: "Airport Res.", artisan: { note: "CoolAir GH · visit Thu 10am", avatar: "/images/manage/art-coolair.png" } },
-  { id: "WO-1169", stage: "progress", priority: "Low", title: "Repaint shop 2 frontage", place: "Spintex shop units", artisan: { note: "Mensah Painters · 60% done", avatar: "/images/manage/art-mensah.png" } },
-  { id: "WO-1171", stage: "progress", priority: "High", title: "Replace water heater", place: "Adenta A1", artisan: { note: "Kojo Plumbing · parts ordered", avatar: "/images/manage/art-kojo-plumbing.png" } },
-  { id: "WO-1160", stage: "done", priority: "Medium", pill: { label: "Paid GHS 1,200", kind: "paid" }, title: "Fix leaking roof", place: "Oyarifa townhouse", artisan: { note: "Rated 5 ★ by you", avatar: "/images/manage/art-rated.png" } },
-];
-
-export const MAINTENANCE_FILTERS = ["All properties", "Urgent", "Assigned to me"] as const;
-export type MaintenanceFilterKey = (typeof MAINTENANCE_FILTERS)[number];
-
-export function matchesMaintenanceFilter(order: WorkOrder, filter: MaintenanceFilterKey) {
-  if (filter === "Urgent") return order.priority === "Urgent";
-  if (filter === "Assigned to me") return Boolean(order.artisan);
-  return true;
+  /** Who reported it, or who is fixing it. */
+  note: string;
+  image: string;
+  stage: Exclude<RepairFilterKey, "open">;
+  status: { tone: DocumentTone; label: string };
+  cost: string;
+  reported: string;
+  reportedNote?: string;
+  daysOpen: number | null;
+  action: string;
 }
 
-export const FEATURED_WORK_ORDER = {
-  id: "WO-1182",
-  title: "Burst pipe under kitchen sink",
-  report: "“Water is leaking from the pipe under the sink since this morning. I’ve shut the main valve.” · Yaw Darko, 21 Oct, 7:42 am",
-  photos: ["/images/manage/wo-photo-1.png", "/images/manage/wo-photo-2.png"],
-  suggested: [
-    { id: "kojo", name: "Kojo Plumbing", meta: "ID ✓ · 4.8 ★ · 2 km", price: "From GHS 250", avatar: "/images/manage/sug-kojo.png" },
-    { id: "adom", name: "Adom Pipe Works", meta: "ID ✓ · Credential ✓ · 4.7 ★", price: "From GHS 300", avatar: "/images/manage/sug-adom.png" },
-  ],
-};
-
-// Inspections (Figma node 1058:29335)
-
-export const INSPECTION_KPIS = [
-  { id: "scheduled", label: "Scheduled", icon: "/icons/calendar-03.svg", value: "5", note: "Next: Thu 23 Oct", tone: "text-gray-500" },
-  { id: "overdue", label: "Overdue routine", icon: "/icons/notification-03.svg", value: "2", note: "Last done over 6 months ago", tone: "text-[#dc2626]" },
-  { id: "signed", label: "Signed this year", icon: "/icons/checkmark-badge-01.svg", value: "31" },
-  { id: "issues", label: "Issues found", icon: "/icons/layers-01.svg", value: "9", note: "4 turned into work orders", tone: "text-gray-500" },
+export const MANAGE_REPAIRS: ManageRepair[] = [
+  { id: "roof-leak", title: "Roof leak over bedroom", place: "Tema Townhouses · No. 3", note: "Reported by Yaw Darko", image: "/images/manage/property-4.jpg", stage: "noone", status: { tone: "urgent", label: "Urgent" }, cost: "No quote yet", reported: "Fri 4 Dec", reportedNote: "Photos added", daysOpen: 2, action: "Find someone" },
+  { id: "water-heater", title: "Water heater not working", place: "Adenta Court · Unit 3B", note: "Reported by Kwesi Appiah", image: "/images/manage/property-1.jpg", stage: "noone", status: { tone: "unsigned", label: "No one yet" }, cost: "No quote yet", reported: "Thu 3 Dec", reportedNote: "2 quotes in: GHS 280, GHS 350", daysOpen: 3, action: "Compare quotes" },
+  { id: "gate-motor", title: "Gate motor not opening", place: "Osu Shops", note: "Kojo Electrical", image: "/images/manage/property-2.jpg", stage: "fixing", status: { tone: "later", label: "Fixing" }, cost: "GHS 1,800", reported: "Tue 1 Dec", reportedNote: "Visit on Mon 7 Dec", daysOpen: 5, action: "Message" },
+  { id: "kitchen-tap", title: "Kitchen tap leaking", place: "Adenta Court · Unit 1A", note: "Ama Plumbing", image: "/images/manage/property-1.jpg", stage: "fixing", status: { tone: "later", label: "Fixing" }, cost: "GHS 350", reported: "Mon 30 Nov", reportedNote: "Parts ordered", daysOpen: 6, action: "Message" },
+  { id: "repaint-stairwell", title: "Repaint stairwell", place: "Tema Townhouses", note: "Finishing Pros", image: "/images/manage/property-4.jpg", stage: "fixing", status: { tone: "later", label: "Fixing" }, cost: "GHS 2,050", reported: "Wed 25 Nov", reportedNote: "Half done", daysOpen: 11, action: "Message" },
+  { id: "lounge-socket", title: "Faulty socket in lounge", place: "East Legon Residence", note: "Kojo Electrical", image: "/images/manage/property-3.jpg", stage: "fixed", status: { tone: "ok", label: "Fixed" }, cost: "GHS 450", reported: "Fixed Sat 28 Nov", daysOpen: null, action: "Rate the job" },
 ];
 
-export type InspectionKind = "scheduled" | "overdue" | "signature" | "signed";
+/** The tab counts and health figures cover all of the landlord's repairs, not just the sample rows above. */
+export const REPAIR_TAB_COUNTS: Record<RepairFilterKey, number> = { open: 5, noone: 2, fixing: 3, fixed: 9 };
 
-export type Inspection = {
+// Inspections (Figma node 1728:59690)
+
+export type InspectionFilterKey = "all" | "booked" | "overdue" | "unsigned" | "done";
+
+export interface ManageInspection {
   id: string;
-  when: string;
+  /** The property and unit, shown as the row's title. */
   unit: string;
-  type: "Move-in" | "Move-out" | "Routine";
-  inspector: { name: string; avatar?: string };
-  status: { kind: InspectionKind; label: string };
-};
-
-export const INSPECTIONS: Inspection[] = [
-  { id: "i1", when: "Thu 23 Oct", unit: "Airport Res. · Flat 3", type: "Move-out", inspector: { name: "You" }, status: { kind: "scheduled", label: "Scheduled" } },
-  { id: "i2", when: "Sat 25 Oct", unit: "Airport Res. · Flat 5", type: "Move-in", inspector: { name: "Akosua F. + you" }, status: { kind: "scheduled", label: "Scheduled" } },
-  { id: "i3", when: "Overdue", unit: "Adenta Heights · A1", type: "Routine", inspector: { name: "Not assigned" }, status: { kind: "overdue", label: "Overdue" } },
-  { id: "i4", when: "14 Oct", unit: "East Legon 3-bed", type: "Routine", inspector: { name: "Ama B.", avatar: "/images/manage/inspector-ama.png" }, status: { kind: "signature", label: "Needs tenant signature" } },
-  { id: "i5", when: "02 Oct", unit: "Spintex shop 2", type: "Routine", inspector: { name: "You" }, status: { kind: "signed", label: "Signed" } },
-];
-
-export const INSPECTION_FILTERS = ["Upcoming", "Needs signature", "Completed"] as const;
-export type InspectionFilterKey = (typeof INSPECTION_FILTERS)[number];
-
-export function matchesInspectionFilter(inspection: Inspection, filter: InspectionFilterKey) {
-  // The design's default "Upcoming" view lists every inspection, soonest first; the other chips narrow it.
-  if (filter === "Needs signature") return inspection.status.kind === "signature";
-  if (filter === "Completed") return inspection.status.kind === "signed";
-  return true;
+  tenant: string;
+  inspector: string;
+  image: string;
+  stage: Exclude<InspectionFilterKey, "all">;
+  status: { tone: DocumentTone; label: string };
+  type: string;
+  date: string;
+  dateNote?: string;
+  issues: number | null;
+  action: string;
 }
 
-export type RoomCondition = "Good" | "Fair" | "Needs repair";
+export const MANAGE_INSPECTIONS: ManageInspection[] = [
+  { id: "adenta-4c", unit: "Adenta Court · Unit 4C", tenant: "Akosua Frimpong", inspector: "not assigned", image: "/images/manage/property-1.jpg", stage: "overdue", status: { tone: "urgent", label: "Overdue" }, type: "Routine", date: "Was due 30 Nov", dateNote: "Not booked yet", issues: null, action: "Book it" },
+  { id: "osu-3", unit: "Osu Shops · Shop 3", tenant: "Ekua Addo", inspector: "you", image: "/images/manage/property-2.jpg", stage: "booked", status: { tone: "unsigned", label: "Booked" }, type: "Move-out", date: "Tue 8 Dec, 10:00", dateNote: "Tenant confirmed", issues: null, action: "Remind tenant" },
+  { id: "east-legon", unit: "East Legon Residence", tenant: "Efua Owusu", inspector: "Ama B.", image: "/images/manage/property-3.jpg", stage: "booked", status: { tone: "unsigned", label: "Booked" }, type: "Routine", date: "Fri 11 Dec, 14:00", dateNote: "Waiting on tenant", issues: null, action: "Remind tenant" },
+  { id: "tema-3", unit: "Tema Townhouses · No. 3", tenant: "Yaw Darko", inspector: "you", image: "/images/manage/property-4.jpg", stage: "booked", status: { tone: "unsigned", label: "Booked" }, type: "Repair check", date: "Mon 14 Dec, 09:00", issues: null, action: "Remind tenant" },
+  { id: "adenta-3b", unit: "Adenta Court · Unit 3B", tenant: "Kwesi Appiah", inspector: "you", image: "/images/manage/property-1.jpg", stage: "unsigned", status: { tone: "later", label: "Unsigned" }, type: "Routine", date: "Done 20 Nov", issues: 2, action: "Remind" },
+  { id: "adenta-1a", unit: "Adenta Court · Unit 1A", tenant: "Kofi Boateng", inspector: "Ama B.", image: "/images/manage/property-1.jpg", stage: "unsigned", status: { tone: "later", label: "Unsigned" }, type: "Move-in", date: "Done 18 Nov", issues: null, action: "Remind" },
+];
 
-export const INSPECTION_REPORT = {
-  title: "Report · East Legon 3-bed",
-  meta: "Routine · 14 Oct 2026 · 9 rooms",
-  rooms: [
-    { name: "Living room", condition: "Good" },
-    { name: "Kitchen", note: "Cabinet hinge loose", condition: "Fair" },
-    { name: "Master bedroom", condition: "Good" },
-    { name: "Bathroom 2", note: "Cracked tile by shower", condition: "Needs repair" },
-    { name: "Compound", condition: "Good" },
-  ] as { name: string; note?: string; condition: RoomCondition }[],
-  photos: ["/images/manage/wo-photo-1.png", "/images/manage/report-photo-2.png", "/images/manage/wo-photo-2.png"],
-};
+/** The tab counts and health figures cover all of the landlord's inspections, not just the sample rows above. */
+export const INSPECTION_TAB_COUNTS: Record<InspectionFilterKey, number> = { all: 20, booked: 3, overdue: 1, unsigned: 2, done: 14 };
 
 // Documents (Figma node 1058:29691)
 
-export const DOCUMENT_KPIS = [
-  { id: "total", label: "Documents", icon: "/icons/layers-01.svg", value: "142", note: "2.1 GB of 10 GB", tone: "text-gray-500" },
-  { id: "signature", label: "Awaiting signature", icon: "/icons/message-lock-02.svg", value: "3" },
-  { id: "expiring", label: "Expiring in 60 days", icon: "/icons/notification-03.svg", value: "2", note: "Fire certificate, insurance", tone: "text-[#dc2626]" },
-  { id: "checked", label: "Checked by Biltlinx", icon: "/icons/checkmark-badge-01.svg", value: "6", note: "Title and permits", tone: "text-gray-500" },
-];
+export const DOCUMENT_TYPES = ["Lease", "Certificate", "Insurance", "Title", "Receipt"] as const;
+export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
-export type DocumentFolderKey = "all" | "titles" | "tenancy" | "receipts" | "permits" | "inspections" | "insurance" | "shared";
-
-/** Counts are the whole library, not just the sample rows below. */
-export const DOCUMENT_FOLDERS: { key: DocumentFolderKey; label: string; count: number }[] = [
-  { key: "all", label: "All documents", count: 142 },
-  { key: "titles", label: "Titles & land", count: 8 },
-  { key: "tenancy", label: "Tenancy agreements", count: 27 },
-  { key: "receipts", label: "Receipts & invoices", count: 64 },
-  { key: "permits", label: "Permits & certificates", count: 11 },
-  { key: "inspections", label: "Inspection reports", count: 22 },
-  { key: "insurance", label: "Insurance", count: 4 },
-  { key: "shared", label: "Shared with me", count: 6 },
-];
-
-export type DocumentKind = "checked" | "awaiting" | "draft" | "expiring" | "sent";
+/** How a document's status pill looks: blue for what needs a signature, red when it runs out soon, grey when it runs out later, green when it is fine. */
+export type DocumentTone = "unsigned" | "urgent" | "later" | "ok";
 
 export type ManageDocument = {
   id: string;
   name: string;
-  detail: string;
-  folder: Exclude<DocumentFolderKey, "all">;
+  /** The property it belongs to. */
   property: string;
-  updated: string;
-  status: { kind: DocumentKind; label: string };
+  /** The second line: the property and who it concerns. */
+  subtitle: string;
+  /** The third line: the file, or who issued it. */
+  meta: string;
+  thumbnail: string;
+  type: DocumentType;
+  status: { tone: DocumentTone; label: string };
+  /** The date it runs out, or why it does not. */
+  expires: string;
+  /** Under the date: how long is left, or who checked it. */
+  expiresNote?: string;
+  /** Shown beside the date, e.g. "1 of 2 signed". */
+  badge?: string;
+  /** The one thing to do with it. */
+  action: string;
 };
 
+/** Sample documents (Figma node 1728:60310), until there is a documents API. */
 export const MANAGE_DOCUMENTS: ManageDocument[] = [
-  { id: "d1", name: "Land title certificate.pdf", detail: "Titles & land · 2.4 MB", folder: "titles", property: "East Legon 3-bed", updated: "10 Oct", status: { kind: "checked", label: "Checked by Biltlinx ✓" } },
-  { id: "d2", name: "Tenancy agreement · Akosua F.pdf", detail: "Tenancy · 6 pages", folder: "tenancy", property: "Airport Res. · Flat 5", updated: "20 Oct", status: { kind: "awaiting", label: "Awaiting tenant signature" } },
-  { id: "d3", name: "Renewal offer · Efua M.pdf", detail: "Tenancy · draft", folder: "tenancy", property: "Adenta Heights · A2", updated: "21 Oct", status: { kind: "draft", label: "Draft" } },
-  { id: "d4", name: "Fire safety certificate.pdf", detail: "Permits · GNFS", folder: "permits", property: "Adenta Heights", updated: "Mar 2026", status: { kind: "expiring", label: "Expires 30 Nov" } },
-  { id: "d5", name: "Building permit · Block A.pdf", detail: "Permits · Assembly", folder: "permits", property: "Adenta Heights", updated: "Jan 2024", status: { kind: "checked", label: "Checked by Biltlinx ✓" } },
-  { id: "d6", name: "Rent receipt · Oct · Daniel K.pdf", detail: "Receipts · auto-generated", folder: "receipts", property: "East Legon 3-bed", updated: "21 Oct", status: { kind: "sent", label: "Sent to tenant" } },
+  { id: "d1", name: "Lease renewal · Unit 3B", property: "Adenta Court", subtitle: "Adenta Court · Kwesi Appiah", meta: "PDF · Sent Wed 2 Dec", thumbnail: "/images/manage/doc-thumb-1.jpg", type: "Lease", status: { tone: "unsigned", label: "Unsigned" }, expires: "31 Jan 2028", badge: "1 of 2 signed", action: "Remind" },
+  { id: "d2", name: "Lease renewal · No. 2", property: "Tema Townhouses", subtitle: "Tema Townhouses · Yaw Darko", meta: "PDF · Sent Thu 3 Dec", thumbnail: "/images/manage/doc-thumb-2.jpg", type: "Lease", status: { tone: "unsigned", label: "Unsigned" }, expires: "28 Feb 2028", badge: "1 of 2 signed", action: "Remind" },
+  { id: "d3", name: "Fire safety certificate", property: "Osu Shops", subtitle: "Osu Shops", meta: "Ghana National Fire Service", thumbnail: "/images/manage/doc-thumb-3.jpg", type: "Certificate", status: { tone: "urgent", label: "Expiring" }, expires: "15 Dec 2026", expiresNote: "In 9 days", action: "Renew" },
+  { id: "d4", name: "Building insurance", property: "Adenta Court", subtitle: "Adenta Court", meta: "Enterprise Insurance", thumbnail: "/images/manage/doc-thumb-1.jpg", type: "Insurance", status: { tone: "later", label: "Expiring" }, expires: "20 Jan 2027", expiresNote: "In 45 days", action: "Renew" },
+  { id: "d5", name: "Land title certificate", property: "East Legon Residence", subtitle: "East Legon Residence", meta: "PDF · 2.4 MB · Added 10 Oct", thumbnail: "/images/manage/doc-thumb-4.jpg", type: "Title", status: { tone: "ok", label: "Checked ✓" }, expires: "Does not expire", expiresNote: "Checked by Biltlinx", action: "Open" },
+  { id: "d6", name: "Rent receipt · December", property: "East Legon Residence", subtitle: "Efua Owusu", meta: "PDF · Sent Tue 1 Dec", thumbnail: "/images/manage/doc-thumb-4.jpg", type: "Receipt", status: { tone: "ok", label: "Sent" }, expires: "Does not expire", action: "Open" },
 ];
-
-export const DOCUMENT_FILTERS = ["All", "Needs action", "Expiring"] as const;
-export type DocumentFilterKey = (typeof DOCUMENT_FILTERS)[number];
-
-export function matchesDocumentFilter(document: ManageDocument, filter: DocumentFilterKey) {
-  if (filter === "Needs action") return document.status.kind === "awaiting" || document.status.kind === "draft";
-  if (filter === "Expiring") return document.status.kind === "expiring";
-  return true;
-}
 
 // Listings (Figma node 1059:29461)
 
@@ -544,13 +424,12 @@ export const FEATURED_LEAD = {
 
 // Analytics (Figma node 1059:30190)
 
-export const ANALYTICS_RANGES = ["Last 7 days", "Last 30 days", "Last 90 days", "This year"] as const;
-
+/** Headline figures on Manage · Analytics (Figma node 1728:61532). Sample data: there is no analytics API yet. */
 export const ANALYTICS_KPIS = [
-  { id: "income", label: "Income", icon: "/icons/wallet-01.svg", value: "GHS 74,900", note: "+6% vs last month", tone: "text-[#16a34a]" },
-  { id: "views", label: "Listing views", icon: "/icons/analytics-01.svg", value: "4,812", note: "+18%", tone: "text-[#16a34a]" },
-  { id: "enquiries", label: "Enquiries", icon: "/icons/message-01.svg", value: "57", note: "−4%", tone: "text-[#dc2626]" },
-  { id: "occupancy", label: "Occupancy", icon: "/icons/house-03.svg", value: "88%", note: "21 of 24 units", tone: "text-gray-500" },
+  { id: "income", label: "Rent income", hint: "Collected this period", value: "GHS 74,900", trend: "6% ↗" },
+  { id: "views", label: "Listing views", hint: "Last 30 days", value: "4,812", trend: "18% ↗" },
+  { id: "enquiries", label: "Enquiries", hint: "People who asked", value: "68", trend: "52% ↗" },
+  { id: "occupancy", label: "Units let", hint: "21 of 24 units", value: "88%", trend: undefined },
 ];
 
 /** Relative bar heights in pixels for the 200px chart; the last month is the current one. */
@@ -570,18 +449,20 @@ export const INCOME_BY_MONTH = [
 ];
 
 export const ENQUIRY_SOURCES = [
-  { label: "Properties search", percent: 42, color: "bg-brand-900" },
-  { label: "Feed posts", percent: 28, color: "bg-[#498cf8]" },
-  { label: "Your profile", percent: 14, color: "bg-[#93c5fd]" },
-  { label: "Marketplace", percent: 10, color: "bg-[#bfdbfe]" },
-  { label: "Concierge", percent: 6, color: "bg-[#dbeafe]" },
+  { label: "Properties search", percent: 42, color: "bg-brand-900", about: "People who found you by searching" },
+  { label: "Feed posts", percent: 28, color: "bg-[#498cf8]", about: "People who saw your posts" },
+  { label: "Your profile", percent: 14, color: "bg-[#93c5fd]", about: "People who opened your profile" },
+  { label: "Marketplace", percent: 10, color: "bg-[#bfdbfe]", about: "People who found you on the marketplace" },
+  { label: "Concierge", percent: 6, color: "bg-[#dbeafe]", about: "People the concierge sent your way" },
 ];
 
-export const TOP_LISTINGS = [
-  { id: "t1", title: "4-bed detached house with BQ", image: "/images/manage/listing-house.png", views: 2140, saves: 128, enquiries: 23, viewings: 6, rate: "1.1%" },
-  { id: "t2", title: "Oyarifa townhouse · short stay", image: "/images/manage/listing-stay.png", views: 1002, saves: 74, enquiries: 8, viewings: 0, rate: "0.8%" },
-  { id: "t3", title: "Adenta Heights · A4", image: "/images/manage/listing-adenta.png", views: 810, saves: 52, enquiries: 14, viewings: 4, rate: "1.7%" },
-  { id: "t4", title: "Airport Res. · Flat 3", image: "/images/manage/report-photo-2.png", views: 655, saves: 40, enquiries: 9, viewings: 2, rate: "1.4%" },
+/** The listings with the most enquiries in the last 30 days. */
+export const MOST_ASKED = [
+  { id: "m1", title: "4-bed house, East Legon", enquiries: 16 },
+  { id: "m2", title: "Shop space, Osu Oxford St", enquiries: 13 },
+  { id: "m3", title: "Serviced plot, Oyibi", enquiries: 12 },
+  { id: "m4", title: "2-bed apartment, Adenta", enquiries: 6 },
+  { id: "m5", title: "3-bed townhouse, Tema Comm. 25", enquiries: 3 },
 ];
 
 // Manage as an artisan (Figma node 1081:32631)

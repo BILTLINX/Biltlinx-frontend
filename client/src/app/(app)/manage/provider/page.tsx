@@ -1,416 +1,224 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { showSuccessToast } from "@/components/shared/AppToast";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { AppShell } from "@/components/shared/AppShell";
-import { CreateListingModal } from "@/components/shared/CreateListingModal";
-import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
-import { LocationCombobox } from "@/components/shared/LocationCombobox";
+import { ManageHeader } from "@/components/shared/ManageHeader";
+import { ManageStat } from "@/components/shared/ManageOverviewParts";
+import { ManageTabs } from "@/components/shared/ManageTabs";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { RowMenu } from "@/components/shared/RowMenu";
 import { SelectField } from "@/components/shared/SelectField";
+import { useSearchTerm } from "@/context/SearchContext";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { SERVICES_KEY, useIncomingQuoteRequests, useIncomingServiceBookings, useMyOfferings, useMyProvider, useServicesMutations, useTaxonomy } from "@/hooks/useServices";
-import { errorMessage, notifyError } from "@/lib/errors";
-import { formatDate } from "@/lib/format";
-import {
-  addPortfolioItem,
-  offeringAction,
-  publishMyProvider,
-  removePortfolioItem,
-  saveMyProvider,
-  unpublishMyProvider,
-} from "@/lib/services-api";
-import { LISTING_STATUS_LABEL, LISTING_STATUS_TONE, publishedListingStatus } from "@/lib/listing-status";
-import { SERVICE_BOOKING_TONE } from "@/lib/services-labels";
-import { uploadMedia } from "@/lib/upload";
-import type { OfferingDto, ProviderDto } from "@/types/api/schema";
+import { useIncomingQuoteRequests, useIncomingServiceBookings, useMyOfferings, useMyProvider, useServicesMutations } from "@/hooks/useServices";
+import { errorMessage } from "@/lib/errors";
+import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const CARD = "flex flex-col gap-3.5 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6";
-const TITLE = "text-base font-bold text-[#0f172a]";
-const FIELD = "h-10 min-w-0 rounded-[10px] border border-gray-200 bg-white px-3 text-[13px] text-[#0f172a] focus:border-brand-900 focus:outline-none";
-const PRICING = ["Hourly", "Daily", "PerJob", "QuoteOnly"] as const;
 
-const list = (value: string) => value.split(",").map((item) => item.trim()).filter(Boolean);
-const num = (value: string) => (value.trim() === "" ? null : Number(value.replace(/,/g, "")));
 
-function ProfileSection({ provider }: { provider: ProviderDto | null }) {
-  const queryClient = useQueryClient();
-  const taxonomy = useTaxonomy();
-  const [form, setForm] = useState({
-    displayName: "",
-    headline: "",
-    bio: "",
-    city: "",
-    areas: "",
-    radius: "",
-    urgent: false,
-    isProfessional: false,
-    profession: "",
-    specialisations: "",
-    body: "",
-    regNumber: "",
-    firm: "",
-    profYears: "",
-    isArtisan: false,
-    trade: "",
-    skills: "",
-    pricing: "PerJob",
-    business: false,
-    crew: "",
-    artYears: "",
-  });
-  const seeded = useRef(false);
+type RequestStatus = "New" | "Quoted" | "Booked";
+type RequestRow = {
+  id: string;
+  name: string;
+  avatar: string | null;
+  service: string;
+  place: string | null;
+  status: RequestStatus;
+  budget: string;
+  when: string;
+  note: string | null;
+  action: { label: string; run: () => void };
+  menu: { label: string; run: () => void }[];
+};
 
-  useEffect(() => {
-    if (seeded.current || !provider) return;
-    seeded.current = true;
-    setForm({
-      displayName: provider.displayName ?? "",
-      headline: provider.headline ?? "",
-      bio: provider.bio ?? "",
-      city: provider.city ?? "",
-      areas: (provider.serviceAreas ?? []).join(", "),
-      radius: provider.serviceRadiusKm?.toString() ?? "",
-      urgent: provider.urgentAvailable,
-      isProfessional: Boolean(provider.professional.profession),
-      profession: provider.professional.profession ?? "",
-      specialisations: (provider.professional.specialisations ?? []).join(", "),
-      body: provider.professional.registrationBody ?? "",
-      regNumber: provider.professional.registrationNumber ?? "",
-      firm: provider.professional.firmName ?? "",
-      profYears: provider.professional.yearsExperience?.toString() ?? "",
-      isArtisan: Boolean(provider.artisan.trade),
-      trade: provider.artisan.trade ?? "",
-      skills: (provider.artisan.skills ?? []).join(", "),
-      pricing: provider.artisan.pricing ?? "PerJob",
-      business: provider.artisan.isBusiness,
-      crew: provider.artisan.crewSize?.toString() ?? "",
-      artYears: provider.artisan.yearsExperience?.toString() ?? "",
-    });
-  }, [provider]);
+const STATUS_TABS: ("All" | RequestStatus)[] = ["All", "New", "Quoted", "Booked"];
+const REQUEST_PILL: Record<RequestStatus, { box: string; dot: string }> = {
+  New: { box: "border-[#bfdbfe] bg-[#eff5ff] text-[#1465e6]", dot: "/icons/manage-doc-dot-unsigned.svg" },
+  Quoted: { box: "border-[#e2e8f0] bg-[#f8fafc] text-[#475569]", dot: "/icons/manage-doc-dot-later.svg" },
+  Booked: { box: "border-[#bbf7d0] bg-[#f0fdf4] text-[#15803d]", dot: "/icons/manage-doc-dot-ok.svg" },
+};
+const COLUMNS = "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_72px_190px] items-center gap-x-6";
 
-  const save = useMutation({
-    mutationFn: () =>
-      saveMyProvider({
-        displayName: form.displayName.trim(),
-        headline: form.headline.trim() || null,
-        bio: form.bio.trim() || null,
-        city: form.city.trim(),
-        serviceAreas: list(form.areas),
-        serviceRadiusKm: num(form.radius),
-        urgentAvailable: form.urgent,
-        professional: form.isProfessional
-          ? { profession: form.profession, specialisations: list(form.specialisations), registrationBody: form.body.trim() || null, registrationNumber: form.regNumber.trim() || null, firmName: form.firm.trim() || null, yearsExperience: num(form.profYears) }
-          : (null as never),
-        artisan: form.isArtisan
-          ? { trade: form.trade, skills: list(form.skills), pricing: form.pricing, isBusiness: form.business, crewSize: num(form.crew), yearsExperience: num(form.artYears) }
-          : (null as never),
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: SERVICES_KEY });
-      showSuccessToast("Profile saved");
-    },
-    onError: (error) => notifyError(error, "The profile could not be saved."),
-  });
-
-  const publish = useMutation({
-    mutationFn: () => (provider?.isPublished ? unpublishMyProvider() : publishMyProvider()),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: SERVICES_KEY });
-      showSuccessToast(provider?.isPublished ? "Your profile is hidden" : "Your profile is live");
-    },
-    onError: (error) => notifyError(error),
-  });
-
-  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((current) => ({ ...current, [key]: value }));
-  const canSave = form.displayName.trim() !== "" && form.city.trim() !== "" && (form.isProfessional || form.isArtisan);
-
-  return (
-    <section className={CARD}>
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className={cn(TITLE, "flex-1")}>Your provider profile</h2>
-        {provider && (
-          <button type="button" disabled={publish.isPending} onClick={() => publish.mutate()} className="h-9 rounded-[10px] border border-gray-200 px-4 text-[13px] font-medium text-[#0f172a] hover:bg-gray-50 disabled:opacity-60">
-            {provider.isPublished ? "Hide profile" : "Publish profile"}
-          </button>
-        )}
-      </div>
-      {provider?.credentialWarning && <p className="rounded-xl bg-[#fef3c7] p-3 text-[13px] text-[#b45309]">{provider.credentialWarning}</p>}
-      <div className="grid gap-2.5 sm:grid-cols-2">
-        <input className={FIELD} placeholder="Display name" value={form.displayName} onChange={(event) => set("displayName", event.target.value)} />
-        <input className={FIELD} placeholder="Headline (one line)" value={form.headline} onChange={(event) => set("headline", event.target.value)} />
-        <LocationCombobox pick="city" ariaLabel="City" placeholder="City" value={form.city} onChange={(value) => set("city", value)} inputClassName={FIELD} />
-        <input className={FIELD} placeholder="Other areas you serve (comma separated)" value={form.areas} onChange={(event) => set("areas", event.target.value)} />
-        <input className={FIELD} placeholder="Service radius (km)" inputMode="numeric" value={form.radius} onChange={(event) => set("radius", event.target.value)} />
-        <label className="flex items-center gap-2 text-[13px] text-[#334155]">
-          <input type="checkbox" checked={form.urgent} onChange={(event) => set("urgent", event.target.checked)} className="size-4 accent-[#1465e6]" />
-          I take urgent jobs
-        </label>
-      </div>
-      <textarea className="rounded-[10px] border border-gray-200 px-3 py-2 text-[13px] focus:border-brand-900 focus:outline-none" rows={3} placeholder="About you" value={form.bio} onChange={(event) => set("bio", event.target.value)} />
-
-      <label className="flex items-center gap-2 text-sm font-semibold text-[#0f172a]">
-        <input type="checkbox" checked={form.isProfessional} onChange={(event) => set("isProfessional", event.target.checked)} className="size-4 accent-[#1465e6]" />
-        I am a professional (architect, surveyor, engineer, lawyer…)
-      </label>
-      {form.isProfessional && (
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          <SelectField value={form.profession} onChange={(value) => set("profession", value)} aria-label="Profession" placeholder="Profession" options={(taxonomy.data?.professions ?? []).map((item) => ({ value: item, label: item }))} />
-          <input className={FIELD} placeholder="Specialisations (comma separated)" value={form.specialisations} onChange={(event) => set("specialisations", event.target.value)} />
-          <input className={FIELD} placeholder="Registration body (e.g. GhIS)" value={form.body} onChange={(event) => set("body", event.target.value)} />
-          <input className={FIELD} placeholder="Registration number" value={form.regNumber} onChange={(event) => set("regNumber", event.target.value)} />
-          <input className={FIELD} placeholder="Firm name" value={form.firm} onChange={(event) => set("firm", event.target.value)} />
-          <input className={FIELD} placeholder="Years of experience" inputMode="numeric" value={form.profYears} onChange={(event) => set("profYears", event.target.value)} />
-        </div>
-      )}
-
-      <label className="flex items-center gap-2 text-sm font-semibold text-[#0f172a]">
-        <input type="checkbox" checked={form.isArtisan} onChange={(event) => set("isArtisan", event.target.checked)} className="size-4 accent-[#1465e6]" />
-        I am an artisan (electrician, plumber, mason…)
-      </label>
-      {form.isArtisan && (
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          <SelectField value={form.trade} onChange={(value) => set("trade", value)} aria-label="Trade" placeholder="Trade" options={(taxonomy.data?.trades ?? []).map((item) => ({ value: item, label: item }))} />
-          <input className={FIELD} placeholder="Skills (comma separated)" value={form.skills} onChange={(event) => set("skills", event.target.value)} />
-          <SelectField value={form.pricing} onChange={(value) => set("pricing", value)} aria-label="Pricing style" options={PRICING.map((item) => ({ value: item, label: item }))} />
-          <label className="flex items-center gap-2 text-[13px] text-[#334155]">
-            <input type="checkbox" checked={form.business} onChange={(event) => set("business", event.target.checked)} className="size-4 accent-[#1465e6]" />
-            I run a business or crew
-          </label>
-          <input className={FIELD} placeholder="Crew size" inputMode="numeric" value={form.crew} onChange={(event) => set("crew", event.target.value)} />
-          <input className={FIELD} placeholder="Years of experience" inputMode="numeric" value={form.artYears} onChange={(event) => set("artYears", event.target.value)} />
-        </div>
-      )}
-      <p className="text-xs text-gray-500">
-        Get your credential checked in the{" "}
-        <Link href="/verification" className="font-medium text-brand-900">
-          Verification centre
-        </Link>
-        . Urgent jobs for electrical and gas work need a verified credential.
-      </p>
-      <button type="button" disabled={!canSave || save.isPending} onClick={() => save.mutate()} className="h-10 w-fit rounded-[10px] bg-brand-900 px-5 text-sm font-medium text-white disabled:opacity-50">
-        {save.isPending ? "Saving…" : "Save profile"}
-      </button>
-    </section>
-  );
-}
-
-function PortfolioSection({ provider }: { provider: ProviderDto }) {
-  const queryClient = useQueryClient();
-  const input = useRef<HTMLInputElement | null>(null);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [year, setYear] = useState("");
-  const [photos, setPhotos] = useState<{ path: string; contentType: string; name: string; stage: string; url: string }[]>([]);
-  const [stage, setStage] = useState("Work");
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: SERVICES_KEY });
-
-  const add = useMutation({
-    mutationFn: () =>
-      addPortfolioItem({ title: title.trim(), description: description.trim() || null, completedYear: num(year), media: photos.map(({ path, contentType, name, stage: s }) => ({ path, contentType, name, stage: s, caption: null })) }),
-    onSuccess: () => {
-      refresh();
-      setTitle("");
-      setDescription("");
-      setYear("");
-      setPhotos([]);
-      showSuccessToast("Added to your portfolio");
-    },
-    onError: (error) => notifyError(error, "It could not be added. A Before photo needs an After photo."),
-  });
-  const remove = useMutation({ mutationFn: removePortfolioItem, onSuccess: refresh, onError: (error) => notifyError(error) });
-
-  async function upload(files: FileList | null) {
-    for (const file of Array.from(files ?? [])) {
-      try {
-        const media = await uploadMedia(file, { allowVideo: false });
-        setPhotos((current) => [...current, { path: media.path, contentType: media.contentType, name: media.name ?? file.name, stage, url: media.publicUrl }]);
-      } catch (error) {
-        notifyError(error);
-      }
-    }
-  }
-
-  return (
-    <section className={CARD}>
-      <h2 className={TITLE}>Portfolio</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {(provider.portfolio ?? []).map((item) => (
-          <div key={item.id} className="flex gap-3 rounded-xl border border-gray-200 p-3">
-            <span className="relative block size-16 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
-              {item.media?.[0]?.url && <Image src={item.media[0].url} alt="" fill unoptimized className="object-cover" sizes="64px" />}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-[#0f172a]">{item.title}</p>
-              <p className="text-xs text-gray-500">{item.completedYear}</p>
-              <button type="button" onClick={() => remove.mutate(item.id)} className="text-xs font-medium text-[#dc2626]">
-                Remove
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-col gap-2.5 rounded-xl bg-[#f8fafc] p-4">
-        <p className="text-[13px] font-semibold text-[#0f172a]">Add past work</p>
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          <input className={FIELD} placeholder="Title" value={title} onChange={(event) => setTitle(event.target.value)} />
-          <input className={FIELD} placeholder="Year completed" inputMode="numeric" value={year} onChange={(event) => setYear(event.target.value)} />
-        </div>
-        <input className={FIELD} placeholder="Short description" value={description} onChange={(event) => setDescription(event.target.value)} />
-        <div className="flex flex-wrap items-center gap-2">
-          <SelectField value={stage} onChange={setStage} aria-label="Photo type" options={["Work", "Before", "After"].map((item) => ({ value: item, label: item }))} />
-          <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { void upload(event.target.files); event.target.value = ""; }} />
-          <button type="button" onClick={() => input.current?.click()} className="h-10 rounded-[10px] border border-gray-200 bg-white px-4 text-sm font-medium">
-            Add photos
-          </button>
-          <span className="text-xs text-gray-500">{photos.length} added</span>
-        </div>
-        <button type="button" disabled={!title.trim() || photos.length === 0 || add.isPending} onClick={() => add.mutate()} className="h-10 w-fit rounded-[10px] bg-brand-900 px-4 text-sm font-medium text-white disabled:opacity-50">
-          Add to portfolio
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function OfferingsSection() {
-  const queryClient = useQueryClient();
+/** Service health and the requests table: quote requests waiting for you and bookings, from the services API. */
+function RequestsSection({ providerId }: { providerId: string }) {
+  const router = useRouter();
   const offerings = useMyOfferings();
-  const [editing, setEditing] = useState<OfferingDto | "new" | null>(null);
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: SERVICES_KEY });
-  const act = useMutation({ mutationFn: ({ id, action }: { id: string; action: "publish" | "pause" | "archive" }) => offeringAction(id, action), onSuccess: refresh, onError: (error) => notifyError(error) });
-
-  return (
-    <section className={CARD}>
-      <div className="flex items-center gap-3">
-        <h2 className={cn(TITLE, "flex-1")}>Your services</h2>
-        <button type="button" onClick={() => setEditing("new")} className="h-9 rounded-[10px] bg-brand-900 px-4 text-[13px] font-medium text-white">
-          + Add a service
-        </button>
-      </div>
-      {offerings.isPending && <Skeleton className="h-16 w-full" />}
-      {offerings.data?.map((offering) => {
-        const status = publishedListingStatus(offering.status);
-        return (
-          <div key={offering.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-gray-200 p-3.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-[#0f172a]">{offering.title}</p>
-              <p className="text-xs text-gray-500">
-                {offering.category} · {offering.priceLabel ?? "No price"}
-              </p>
-            </div>
-            <span className={cn("rounded-full px-2.5 py-[3px] text-[11px] font-medium leading-4", LISTING_STATUS_TONE[status])}>{LISTING_STATUS_LABEL[status]}</span>
-            <div className="flex gap-3 text-[13px] font-medium">
-              <button type="button" onClick={() => setEditing(offering)} className="text-brand-900">
-                Edit
-              </button>
-              {offering.status === "Published" ? (
-                <button type="button" onClick={() => act.mutate({ id: offering.id, action: "pause" })} className="text-[#b45309]">
-                  Pause
-                </button>
-              ) : (
-                <button type="button" onClick={() => act.mutate({ id: offering.id, action: "publish" })} className="text-[#16a34a]">
-                  Publish
-                </button>
-              )}
-              <button type="button" onClick={() => act.mutate({ id: offering.id, action: "archive" })} className="text-[#dc2626]">
-                Archive
-              </button>
-            </div>
-          </div>
-        );
-      })}
-      {offerings.data?.length === 0 && <p className="text-[13px] text-gray-500">No services yet.</p>}
-
-      {editing && <CreateListingModal initial={{ kind: "service", offering: editing === "new" ? undefined : editing }} onClose={() => setEditing(null)} />}
-    </section>
-  );
-}
-
-function IncomingSection() {
   const bookings = useIncomingServiceBookings();
   const requests = useIncomingQuoteRequests();
   const { bookingAction } = useServicesMutations();
+  const [tab, setTab] = useState<"All" | RequestStatus>("All");
+  const [service, setService] = useState("all");
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const needle = useSearchTerm();
+
+  const rows = useMemo<RequestRow[]>(() => {
+    const out: RequestRow[] = [];
+    for (const request of requests.data ?? []) {
+      const mine = request.quotes?.find((quote) => quote.providerId === providerId);
+      const booked = Boolean(mine && request.acceptedQuoteId === mine.id);
+      if (request.status !== "Open" && !booked) continue;
+      const open = () => router.push(`/request-board/${request.id}`);
+      out.push({
+        id: `request-${request.id}`,
+        name: request.requester.username ?? "A client",
+        avatar: request.requester.profilePicUrl,
+        service: request.category ?? "Service request",
+        place: request.title ?? request.city,
+        status: booked ? "Booked" : mine ? "Quoted" : "New",
+        budget: request.budget ? formatMoney(request.budget, request.currency ?? "GHS") : "Not given",
+        when: request.preferredStart ? formatDate(request.preferredStart) : "Flexible",
+        note: mine ? "Waiting on client" : request.preferredStart ? null : "Wants a start date",
+        action: { label: booked ? "View" : mine ? "Follow up" : "Send quote", run: open },
+        menu: [{ label: "View request", run: open }],
+      });
+    }
+    for (const booking of bookings.data ?? []) {
+      if (booking.status !== "Requested" && booking.status !== "Confirmed") continue;
+      const requested = booking.status === "Requested";
+      const act = (action: "confirm" | "decline" | "complete" | "cancel") => () => bookingAction.mutate({ id: booking.id, action });
+      out.push({
+        id: `booking-${booking.id}`,
+        name: booking.requester.username ?? "A client",
+        avatar: booking.requester.profilePicUrl,
+        service: booking.offeringTitle ?? "Service booking",
+        place: booking.notes,
+        status: requested ? "New" : "Booked",
+        budget: "Not given",
+        when: formatDate(booking.date),
+        note: requested ? "Needs your reply" : null,
+        action: requested ? { label: "Confirm", run: act("confirm") } : { label: "Mark done", run: act("complete") },
+        menu: requested ? [{ label: "Decline", run: act("decline") }] : [{ label: "Cancel booking", run: act("cancel") }],
+      });
+    }
+    return out;
+  }, [bookings.data, bookingAction, providerId, requests.data, router]);
+
+  const services = useMemo(() => Array.from(new Set(rows.map((row) => row.service))).sort(), [rows]);
+  const inScope = rows.filter((row) => (service === "all" || row.service === service) && (!needle || `${row.name} ${row.service} ${row.place ?? ""}`.toLowerCase().includes(needle)));
+  const shown = tab === "All" ? inScope : inScope.filter((row) => row.status === tab);
+  const count = (status: "All" | RequestStatus) => (status === "All" ? inScope.length : inScope.filter((row) => row.status === status).length);
+  const live = (offerings.data ?? []).filter((offering) => offering.status === "Published").length;
+  const loading = bookings.isPending || requests.isPending || offerings.isPending;
+  const statCount = (status: RequestStatus) => rows.filter((row) => row.status === status).length;
 
   return (
-    <section className={CARD}>
-      <h2 className={TITLE}>Bookings and requests for you</h2>
-      {requests.data && requests.data.length > 0 && (
-        <Link href="/request-board" className="rounded-xl bg-[#eff5ff] p-3.5 text-[13px] font-medium text-brand-900">
-          {requests.data.length} {requests.data.length === 1 ? "request is" : "requests are"} waiting for your quote ›
-        </Link>
-      )}
-      {bookings.isPending && <Skeleton className="h-12 w-full" />}
-      {bookings.isError && <p className="text-sm text-[#dc2626]">{errorMessage(bookings.error)}</p>}
-      {bookings.data?.length === 0 && <p className="text-[13px] text-gray-500">No bookings yet.</p>}
-      {bookings.data?.map((booking) => (
-        <div key={booking.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-gray-200 p-3.5">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[#0f172a]">
-              {booking.offeringTitle} · {formatDate(booking.date)}
-            </p>
-            <p className="text-xs text-gray-500">
-              {booking.requester.username}
-              {booking.notes ? ` — ${booking.notes}` : ""}
-            </p>
+    <>
+      <section className="flex flex-col gap-5 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-6">
+        <div className="flex min-w-0 flex-col gap-1 leading-[1.4]">
+          <h2 className="text-[17px] font-semibold text-[#0f172a]">Service health</h2>
+          <p className="text-[13px] text-[#64748a]">Requests and jobs right now</p>
+        </div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <ManageStat label="Live services" hint="People can book them" value={live} loading={loading} />
+          <ManageStat label="New requests" hint="Need a quote or reply" value={statCount("New")} loading={loading} />
+          <ManageStat label="Booked jobs" hint="Coming up" value={statCount("Booked")} loading={loading} />
+          {/* The services API has no rating or review data yet. */}
+          <ManageStat label="Rating" hint="No reviews yet" value="—" />
+        </div>
+      </section>
+
+      <section className="flex flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white">
+        <div className="flex items-start gap-3 px-6 pt-6">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 leading-[1.4]">
+            <h2 className="text-[17px] font-semibold text-[#0f172a]">Requests</h2>
+            <p className="text-[13px] text-[#64748a]">{shown.length} shown</p>
           </div>
-          <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-medium", SERVICE_BOOKING_TONE[booking.status ?? ""])}>{booking.status}</span>
-          <div className="flex gap-3 text-[13px] font-medium">
-            {booking.status === "Requested" && (
-              <>
-                <button type="button" onClick={() => bookingAction.mutate({ id: booking.id, action: "confirm" })} className="text-[#16a34a]">
-                  Confirm
-                </button>
-                <button type="button" onClick={() => bookingAction.mutate({ id: booking.id, action: "decline" })} className="text-[#dc2626]">
-                  Decline
-                </button>
-              </>
-            )}
-            {booking.status === "Confirmed" && (
-              <>
-                <button type="button" onClick={() => bookingAction.mutate({ id: booking.id, action: "complete" })} className="text-brand-900">
-                  Mark done
-                </button>
-                <button type="button" onClick={() => bookingAction.mutate({ id: booking.id, action: "cancel" })} className="text-[#dc2626]">
-                  Cancel
-                </button>
-              </>
-            )}
+          <SelectField value={service} onChange={setService} options={[{ value: "all", label: "All services" }, ...services.map((item) => ({ value: item, label: item }))]} aria-label="Service" className="h-auto w-44 shrink-0 rounded-lg border-[#e2e8f0] py-2.5 pl-3.5 pr-3 text-sm font-medium text-[#0f172a]" />
+        </div>
+
+        <div role="tablist" aria-label="Show" className="no-scrollbar mt-3 flex gap-6 overflow-x-auto border-b border-[#e2e8f0] px-6">
+          {STATUS_TABS.map((item) => {
+            const active = item === tab;
+            return (
+              <button key={item} type="button" role="tab" aria-selected={active} onClick={() => setTab(item)} className={cn("-mb-px flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm leading-[1.4]", active ? "border-[#1465e6] font-semibold text-[#0f172a]" : "border-transparent font-normal text-[#475569] hover:text-[#0f172a]")}>
+                {item}
+                <span className={cn("rounded-full px-1.5 text-[11px] font-medium leading-[1.4]", active ? "bg-[#eff5ff] text-[#1465e6]" : "bg-[#f1f5f9] text-[#64748a]")}>{count(item)}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div>
+          <div>
+            <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
+              <span>Client</span>
+              <span>Status</span>
+              <span>Budget</span>
+              <span>When</span>
+              <span className="text-right">Unread</span>
+              <span />
+            </div>
+
+            {loading && <Skeleton className="m-6 h-14 w-[calc(100%-3rem)]" />}
+            {(bookings.isError || requests.isError) && <p className="border-t border-[#eef2f6] px-6 py-6 text-sm text-[#dc2626]">{errorMessage(bookings.error ?? requests.error)}</p>}
+
+            {shown.map((row, index) => (
+              <div key={row.id} className={cn(COLUMNS, "h-20 px-6 py-4", index > 0 && "border-t border-[#eef2f6]")}>
+                <div className="flex min-w-0 items-center gap-4 pr-4">
+                  <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#eef2ff] text-lg font-semibold text-[#1465e6]">
+                    {row.avatar ? <Image src={row.avatar} alt="" fill unoptimized sizes="56px" className="object-cover" /> : row.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-px leading-[1.4]">
+                    <span className="w-full truncate text-[15px] font-medium text-[#0f172a]">{row.name}</span>
+                    <span className="w-full truncate text-[13px] text-[#64748a]">{row.service}</span>
+                    {row.place && <span className="w-full truncate text-xs text-[#94a3b8]">{row.place}</span>}
+                  </span>
+                </div>
+                <div>
+                  <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", REQUEST_PILL[row.status].box)}>
+                    <Image src={REQUEST_PILL[row.status].dot} alt="" width={6} height={6} />
+                    {row.status}
+                  </span>
+                </div>
+                <span className="text-[15px] font-medium text-[#0f172a]">{row.budget}</span>
+                <div className="flex flex-col gap-0.5 leading-[1.4]">
+                  <span className="whitespace-nowrap text-sm text-[#0f172a]">{row.when}</span>
+                  {row.note && <span className="whitespace-nowrap text-xs text-[#64748a]">{row.note}</span>}
+                </div>
+                {/* The services API has no unread counts. */}
+                <span className="text-right text-[15px] font-medium text-[#0f172a]">—</span>
+                <div className="flex items-center justify-end gap-3">
+                  <button type="button" onClick={row.action.run} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
+                    {row.action.label}
+                  </button>
+                  <RowMenu open={menuId === row.id} onToggle={() => setMenuId(menuId === row.id ? null : row.id)} onClose={() => setMenuId(null)} items={row.menu} />
+                </div>
+              </div>
+            ))}
+
+            {!loading && shown.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">No requests yet.</p>}
           </div>
         </div>
-      ))}
-    </section>
+      </section>
+    </>
   );
 }
 
-/** Manage · Provider: profile, portfolio, services and incoming work for professionals and artisans. */
+/** Manage · Services (Figma node 1727:58094): service health and requests, then the profile, services and portfolio that feed them. */
 export default function ManageProviderPage() {
   const provider = useMyProvider();
 
   return (
     <AppShell activeKey="manage" contentFullWidth>
-      <PageContainer>
-        <Breadcrumbs crumbs={[{ label: "Manage", href: "/manage" }, { label: "Provider" }]} />
-        <h1 className="text-2xl font-bold leading-8 text-[#0f172a]">Sell your services</h1>
+      <PageContainer className="gap-6">
+        <ManageHeader />
+        <ManageTabs active="provider" />
         {provider.isPending && <Skeleton className="h-64 w-full rounded-2xl" />}
         {provider.isError && <p className="text-sm text-[#dc2626]">{errorMessage(provider.error)}</p>}
-        {!provider.isPending && !provider.isError && (
-          <div className="flex w-full max-w-[860px] flex-col gap-5">
-            <ProfileSection provider={provider.data ?? null} />
-            {provider.data && (
-              <>
-                <IncomingSection />
-                <OfferingsSection />
-                <PortfolioSection provider={provider.data} />
-              </>
-            )}
-            {!provider.data && <p className="text-sm text-gray-500">Save your profile first, then add services and a portfolio.</p>}
-          </div>
-        )}
+        {!provider.isPending && !provider.isError && (provider.data ? (
+          <RequestsSection providerId={provider.data.id} />
+        ) : (
+          <p className="text-sm text-[#64748a]">
+            Set up your provider profile first, then requests and bookings will show here.{" "}
+            <Link href="/manage/provider/profile" className="font-medium text-[#1465e6]">
+              Set up profile ›
+            </Link>
+          </p>
+        ))}
       </PageContainer>
     </AppShell>
   );

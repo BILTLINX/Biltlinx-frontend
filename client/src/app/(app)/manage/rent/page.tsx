@@ -3,219 +3,152 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { showSuccessToast } from "@/components/shared/AppToast";
 import { AppShell } from "@/components/shared/AppShell";
-import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
+import { ManageHeader } from "@/components/shared/ManageHeader";
+import { ManageStat } from "@/components/shared/ManageOverviewParts";
 import { ManageTabs } from "@/components/shared/ManageTabs";
-import { NavIcon } from "@/components/shared/NavIcon";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { Button } from "@/components/ui/Button";
-import { comingSoonHref } from "@/lib/coming-soon";
-import {
-  COLLECTION_CHART,
-  OVERDUE_TENANTS,
-  PAYMENTS,
-  PAYMENT_FILTERS,
-  RENT_KPIS,
-  matchesPaymentFilter,
-  type PaymentFilterKey,
-  type PaymentKind,
-} from "@/lib/dummy-manage";
-import { cn } from "@/lib/utils";
+import { RowMenu } from "@/components/shared/RowMenu";
+import { SelectField } from "@/components/shared/SelectField";
 import { useSearchTerm } from "@/context/SearchContext";
+import { comingSoonHref } from "@/lib/coming-soon";
+import { MANAGE_PAYMENTS, PAYMENT_MONTHS, PAYMENT_TAB_COUNTS, type DocumentTone, type PaymentFilterKey } from "@/lib/dummy-manage";
+import { cn } from "@/lib/utils";
 
-const STATUS_TONE: Record<PaymentKind, string> = {
-  received: "bg-[#dcfce7] text-[#16a34a]",
-  overdue: "bg-[#fee2e2] text-[#dc2626]",
-  payout: "bg-[#eff5ff] text-brand-900",
+const TABS: { key: PaymentFilterKey; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "overdue", label: "Overdue" },
+  { key: "due", label: "Due soon" },
+  { key: "paid", label: "Paid" },
+  { key: "payouts", label: "Payouts" },
+];
+
+const PILL: Record<DocumentTone, { box: string; dot: string }> = {
+  unsigned: { box: "border-[#bfdbfe] bg-[#eff5ff] text-[#1465e6]", dot: "/icons/manage-doc-dot-unsigned.svg" },
+  urgent: { box: "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]", dot: "/icons/manage-doc-dot-urgent.svg" },
+  later: { box: "border-[#e2e8f0] bg-[#f8fafc] text-[#475569]", dot: "/icons/manage-doc-dot-later.svg" },
+  ok: { box: "border-[#bbf7d0] bg-[#f0fdf4] text-[#15803d]", dot: "/icons/manage-doc-dot-ok.svg" },
 };
 
+const COLUMNS = "grid grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.5fr)_88px_190px] items-center gap-x-6";
+const CURRENT_MONTH = PAYMENT_MONTHS[0];
+const MONTH_OPTIONS = PAYMENT_MONTHS.map((month) => ({ value: month, label: month }));
 const ghs = (amount: number) => `GHS ${amount.toLocaleString("en-US")}`;
-/** Pixels of bar height per thousand cedis, so the tallest bar (68k) is 150px. */
-const PX_PER_THOUSAND = 150 / 68;
 
-/** Manage · Rent & payments (Figma node 1057:29330): what was collected, who is late, and every payment and payout. */
+/** Manage · Rent & payments (Figma node 1728:58454): what has been collected this month, who is late and what is coming. There is no payments API yet, so every figure here is sample data. */
 export default function ManageRentPage() {
   const router = useRouter();
-  const [filter, setFilter] = useState<PaymentFilterKey>("All");
+  const [tab, setTab] = useState<PaymentFilterKey>("all");
+  const [month, setMonth] = useState(CURRENT_MONTH);
+  const [menuId, setMenuId] = useState<string | null>(null);
   const comingSoon = (feature: string) => () => router.push(comingSoonHref(feature));
 
   const needle = useSearchTerm();
-  const payments = useMemo(() => {
-    return PAYMENTS.filter(
-      (payment) =>
-        matchesPaymentFilter(payment, filter) &&
-        (!needle || `${payment.tenant?.name ?? payment.label} ${payment.unit} ${payment.method} ${payment.date}`.toLowerCase().includes(needle)),
-    );
-  }, [needle, filter]);
+  const shown = useMemo(() => {
+    if (tab === "payouts" || month !== CURRENT_MONTH) return [];
+    return MANAGE_PAYMENTS.filter((payment) => (tab === "all" || payment.filter === tab) && (!needle || `${payment.tenant} ${payment.unit} ${payment.note}`.toLowerCase().includes(needle)));
+  }, [month, needle, tab]);
 
   return (
     <AppShell activeKey="manage" contentFullWidth>
-      <PageContainer>
-        <Breadcrumbs crumbs={[{ label: "Manage", href: "/manage" }, { label: "Rent & payments" }]} />
-
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="text-2xl font-bold leading-8 text-[#0f172a]">Rent &amp; payments</h1>
-            <p className="text-sm leading-5 text-gray-500">Rent collected through Biltlinx, overdue balances and payouts to your bank or mobile money.</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <Button variant="outline" onClick={comingSoon("Payout settings")} className="h-10 w-auto whitespace-nowrap rounded-[10px] px-4 lg:rounded-[10px]">
-              Payout settings
-            </Button>
-            <Button variant="primary" onClick={comingSoon("Record payment")} className="h-10 w-auto whitespace-nowrap rounded-[10px] px-4 lg:rounded-[10px]">
-              Record payment
-            </Button>
-          </div>
-        </div>
-
+      <PageContainer className="gap-6">
+        <ManageHeader />
         <ManageTabs active="rent" />
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          {RENT_KPIS.map((kpi) => (
-            <div key={kpi.id} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-gray-200 bg-white p-4">
-              <p className="flex items-center gap-2 text-[13px] font-medium leading-[19px] text-gray-500">
-                <NavIcon icon={kpi.icon} size={16} className="shrink-0 bg-gray-500" />
-                {kpi.label}
-              </p>
-              <p className="text-[22px] font-bold leading-[30px] text-[#0f172a]">{kpi.value}</p>
-              <p className={cn("text-xs font-medium leading-[17px]", kpi.tone)}>{kpi.note}</p>
+        <section className="flex flex-col gap-5 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-6">
+          <div className="flex items-start gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 leading-[1.4]">
+              <h2 className="text-[17px] font-semibold text-[#0f172a]">Rent this month</h2>
+              <p className="text-[13px] text-[#64748a]">{CURRENT_MONTH}</p>
             </div>
-          ))}
-        </div>
+            <span className="shrink-0 rounded-full bg-[#fef3c7] px-2 py-px text-[10px] font-medium leading-4 text-[#b45309]">Sample data</span>
+          </div>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <ManageStat label="Collected" hint="Of GHS 74,500 due" value="GHS 58,250" />
+            <ManageStat label="Overdue" hint="2 tenants are late" value="GHS 8,000" />
+            <ManageStat label="Due this week" hint="3 payments" value="GHS 8,250" />
+            <ManageStat label="Next payout" hint="MTN MoMo on Thu 10 Dec" value="GHS 55,340" />
+          </div>
+        </section>
 
-        <div className="flex flex-col gap-4 lg:flex-row">
-          <section className="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-bold leading-[23px] text-[#0f172a]">Collected vs expected · 2026</h2>
-              <button type="button" onClick={comingSoon("Download report")} className="shrink-0 whitespace-nowrap text-[13px] font-medium text-brand-900">
-                Download ›
-              </button>
+        <section className="flex flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white">
+          <div className="flex items-start gap-3 px-6 pt-6">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 leading-[1.4]">
+              <h2 className="text-[17px] font-semibold text-[#0f172a]">Payments</h2>
+              <p className="text-[13px] text-[#64748a]">{shown.length} shown</p>
             </div>
-            <div role="img" aria-label="Expected and collected rent for May to October 2026" className="flex h-[180px] items-end gap-2 sm:gap-3.5">
-              {COLLECTION_CHART.map((month) => (
-                <div key={month.month} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
-                  <div className="flex items-end gap-1">
-                    <span className="block w-[14px] rounded bg-[#dbeafe] sm:w-[18px]" style={{ height: month.expected * PX_PER_THOUSAND }} title={`Expected ${ghs(month.expected * 1000)}`} />
-                    <span className="block w-[14px] rounded bg-brand-900 sm:w-[18px]" style={{ height: month.collected * PX_PER_THOUSAND }} title={`Collected ${ghs(month.collected * 1000)}`} />
-                  </div>
-                  <span className="text-xs font-medium leading-[17px] text-gray-500">{month.month}</span>
-                </div>
-              ))}
-            </div>
-            <div className="flex gap-4 text-xs font-medium leading-[17px] text-gray-500">
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-[#dbeafe]" />
-                Expected
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-sm bg-brand-900" />
-                Collected
-              </span>
-            </div>
-          </section>
+            <SelectField value={month} onChange={setMonth} options={MONTH_OPTIONS} aria-label="Month" className="h-auto w-44 shrink-0 rounded-lg border-[#e2e8f0] py-2.5 pl-3.5 pr-3 text-sm font-medium text-[#0f172a]" />
+          </div>
 
-          <section className="flex w-full shrink-0 flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 lg:w-[380px]">
-            <h2 className="text-base font-bold leading-[23px] text-[#0f172a]">Overdue</h2>
-            {OVERDUE_TENANTS.map((tenant) => (
-              <div key={tenant.id} className="flex items-center gap-2.5">
-                <span className="relative block size-9 shrink-0 overflow-hidden rounded-full bg-[#eef2ff]">
-                  <Image src={tenant.avatar} alt="" fill className="object-cover" sizes="36px" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-[13px] font-semibold leading-[19px] text-[#0f172a]">{tenant.name}</span>
-                  <span className="truncate text-xs leading-[17px] text-[#dc2626]">{tenant.note}</span>
-                </span>
-                <span className="shrink-0 whitespace-nowrap text-[13px] font-bold leading-[19px] text-[#0f172a]">{ghs(tenant.amount)}</span>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => showSuccessToast(`Reminders sent to ${OVERDUE_TENANTS.length} tenants`)}
-              className="h-[38px] rounded-[10px] bg-[#eff5ff] px-4 text-sm font-medium text-brand-900 hover:bg-[#e2edff]"
-            >
-              Send reminders
-            </button>
-            <p className="text-xs leading-[17px] text-gray-500">Reminders go by SMS and in-app. Late fees follow the terms in each tenancy.</p>
-          </section>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div role="tablist" aria-label="Show" className="flex flex-wrap gap-2.5">
-            {PAYMENT_FILTERS.map((option) => {
-              const active = option === filter;
+          <div role="tablist" aria-label="Show" className="no-scrollbar mt-3 flex gap-6 overflow-x-auto border-b border-[#e2e8f0] px-6">
+            {TABS.map((item) => {
+              const active = item.key === tab;
               return (
-                <button
-                  key={option}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setFilter(option)}
-                  className={cn(
-                    "rounded-full border px-3.5 py-2 text-[13px] font-medium leading-[19px]",
-                    active ? "border-[#0f172a] bg-[#0f172a] text-white" : "border-gray-200 bg-white text-[#334155] hover:bg-gray-50",
-                  )}
-                >
-                  {option}
+                <button key={item.key} type="button" role="tab" aria-selected={active} onClick={() => setTab(item.key)} className={cn("-mb-px flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm leading-[1.4]", active ? "border-[#1465e6] font-semibold text-[#0f172a]" : "border-transparent font-normal text-[#475569] hover:text-[#0f172a]")}>
+                  {item.label}
+                  <span className={cn("rounded-full px-1.5 text-[11px] font-medium leading-[1.4]", active ? "bg-[#eff5ff] text-[#1465e6]" : "bg-[#f1f5f9] text-[#64748a]")}>{PAYMENT_TAB_COUNTS[item.key]}</span>
                 </button>
               );
             })}
           </div>
-          <button
-            type="button"
-            onClick={comingSoon("Filters")}
-            className="ml-auto flex h-10 items-center gap-1.5 rounded-[10px] border border-gray-200 bg-white px-3.5 text-[13px] font-medium leading-[19px] text-[#334155] hover:bg-gray-50"
-          >
-            <NavIcon icon="/icons/list-bullet.svg" size={16} className="bg-[#334155]" />
-            Filters
-          </button>
-        </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
-          <table className="w-full min-w-[900px] border-collapse text-left">
-            <thead className="bg-[#f8fafc]">
-              <tr className="text-[11px] font-bold leading-4 text-gray-500">
-                {["DATE", "TENANT", "UNIT", "METHOD", "AMOUNT", "STATUS"].map((heading) => (
-                  <th key={heading} scope="col" className="px-4 py-2.5 font-bold">
-                    {heading}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {payments.map((payment) => (
-                <tr key={payment.id} className="border-t border-gray-200 text-[13px] leading-[19px] text-[#334155]">
-                  <td className="whitespace-nowrap px-4 py-3 font-semibold text-[#0f172a]">{payment.date}</td>
-                  <td className="px-4 py-3">
-                    {payment.tenant ? (
-                      <span className="flex items-center gap-2.5">
-                        <span className="relative block h-9 w-11 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
-                          <Image src={payment.tenant.avatar} alt="" fill className="object-cover" sizes="44px" />
-                        </span>
-                        <span className="whitespace-nowrap font-semibold text-[#0f172a]">{payment.tenant.name}</span>
-                      </span>
-                    ) : (
-                      <span className="whitespace-nowrap font-semibold text-[#0f172a]">{payment.label}</span>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">{payment.unit}</td>
-                  <td className="whitespace-nowrap px-4 py-3">{payment.method}</td>
-                  <td className="whitespace-nowrap px-4 py-3">{ghs(payment.amount)}</td>
-                  <td className="px-4 py-3">
-                    <span className={cn("whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11px] font-medium leading-4", STATUS_TONE[payment.status.kind])}>{payment.status.label}</span>
-                  </td>
-                </tr>
-              ))}
-              {payments.length === 0 && (
-                <tr className="border-t border-gray-200">
-                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">
-                    No payments match.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+          <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
+            <span>Tenant</span>
+            <span>Status</span>
+            <span>Amount</span>
+            <span>Due date</span>
+            <span className="text-right">Days late</span>
+            <span />
+          </div>
+
+          {shown.map((payment, index) => (
+            <div key={payment.id} className={cn(COLUMNS, "h-20 px-6 py-4", index > 0 && "border-t border-[#eef2f6]")}>
+              <div className="flex min-w-0 items-center gap-4 pr-4">
+                <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
+                  <Image src={payment.image} alt="" fill sizes="56px" className="object-cover" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-px leading-[1.4]">
+                  <span className="truncate text-[15px] font-medium text-[#0f172a]">{payment.tenant}</span>
+                  <span className="truncate text-[13px] text-[#64748a]">{payment.unit}</span>
+                  <span className="truncate text-xs text-[#94a3b8]">{payment.note}</span>
+                </span>
+              </div>
+
+              <div>
+                <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", PILL[payment.status.tone].box)}>
+                  <Image src={PILL[payment.status.tone].dot} alt="" width={6} height={6} />
+                  {payment.status.label}
+                </span>
+              </div>
+
+              <span className="whitespace-nowrap text-[15px] font-medium text-[#0f172a]">{ghs(payment.amount)}</span>
+
+              <div className="flex flex-col gap-0.5 leading-[1.4]">
+                <span className="whitespace-nowrap text-sm text-[#0f172a]">{payment.dueDate}</span>
+                {payment.dueNote && <span className="whitespace-nowrap text-xs text-[#64748a]">{payment.dueNote}</span>}
+              </div>
+
+              <span className="text-right text-[15px] font-medium text-[#0f172a]">{payment.daysLate ?? "—"}</span>
+
+              <div className="flex items-center justify-end gap-3">
+                <button type="button" onClick={comingSoon(payment.action)} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
+                  {payment.action}
+                </button>
+                <RowMenu
+                  open={menuId === payment.id}
+                  onToggle={() => setMenuId(menuId === payment.id ? null : payment.id)}
+                  onClose={() => setMenuId(null)}
+                  items={[
+                    { label: "View payment", run: comingSoon("Payment details") },
+                    { label: "Message tenant", run: comingSoon("Messaging tenants") },
+                  ]}
+                />
+              </div>
+            </div>
+          ))}
+
+          {shown.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">{tab === "payouts" || month !== CURRENT_MONTH ? "Only December’s payments are in this sample." : "No payments match."}</p>}
+        </section>
       </PageContainer>
     </AppShell>
   );

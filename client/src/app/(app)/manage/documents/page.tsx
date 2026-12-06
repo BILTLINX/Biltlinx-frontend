@@ -1,193 +1,170 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/shared/AppShell";
-import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
+import { ManageHeader } from "@/components/shared/ManageHeader";
+import { ManageStat } from "@/components/shared/ManageOverviewParts";
 import { ManageTabs } from "@/components/shared/ManageTabs";
-import { NavIcon } from "@/components/shared/NavIcon";
 import { PageContainer } from "@/components/shared/PageContainer";
-import { Button } from "@/components/ui/Button";
-import { comingSoonHref } from "@/lib/coming-soon";
-import {
-  DOCUMENT_FILTERS,
-  DOCUMENT_FOLDERS,
-  DOCUMENT_KPIS,
-  MANAGE_DOCUMENTS,
-  matchesDocumentFilter,
-  type DocumentFilterKey,
-  type DocumentFolderKey,
-  type DocumentKind,
-} from "@/lib/dummy-manage";
-import { cn } from "@/lib/utils";
+import { SelectField } from "@/components/shared/SelectField";
 import { useSearchTerm } from "@/context/SearchContext";
+import { comingSoonHref } from "@/lib/coming-soon";
+import { DOCUMENT_TYPES, MANAGE_DOCUMENTS, type DocumentTone, type ManageDocument } from "@/lib/dummy-manage";
+import { cn } from "@/lib/utils";
 
-const STATUS_TONE: Record<DocumentKind, string> = {
-  checked: "bg-[#dcfce7] text-[#16a34a]",
-  awaiting: "bg-[#fef3c7] text-[#b45309]",
-  draft: "bg-[#f1f5f9] text-[#334155]",
-  expiring: "bg-[#fee2e2] text-[#dc2626]",
-  sent: "bg-[#eff5ff] text-brand-900",
+type StatusTab = "all" | "unsigned" | "expiring" | "leases" | "receipts";
+
+const TABS: { key: StatusTab; label: string; matches: (doc: ManageDocument) => boolean }[] = [
+  { key: "all", label: "All", matches: () => true },
+  { key: "unsigned", label: "Unsigned", matches: (doc) => doc.status.tone === "unsigned" },
+  { key: "expiring", label: "Expiring", matches: (doc) => doc.status.tone === "urgent" || doc.status.tone === "later" },
+  { key: "leases", label: "Leases", matches: (doc) => doc.type === "Lease" },
+  { key: "receipts", label: "Receipts", matches: (doc) => doc.type === "Receipt" },
+];
+
+const TYPE_OPTIONS = [{ value: "all", label: "All types" }, ...DOCUMENT_TYPES.map((type) => ({ value: type, label: type }))];
+
+const PILL: Record<DocumentTone, { box: string; dot: string }> = {
+  unsigned: { box: "border-[#bfdbfe] bg-[#eff5ff] text-[#1465e6]", dot: "/icons/manage-doc-dot-unsigned.svg" },
+  urgent: { box: "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]", dot: "/icons/manage-doc-dot-urgent.svg" },
+  later: { box: "border-[#e2e8f0] bg-[#f8fafc] text-[#475569]", dot: "/icons/manage-doc-dot-later.svg" },
+  ok: { box: "border-[#bbf7d0] bg-[#f0fdf4] text-[#15803d]", dot: "/icons/manage-doc-dot-ok.svg" },
 };
 
-/** Manage · Documents (Figma node 1058:29691): titles, agreements, receipts and permits in one library. */
+/** The columns of the table, so the header and every row line up. */
+const COLUMNS = "grid grid-cols-[320px_110px_160px_180px_100px_minmax(0,1fr)] items-center";
+
+/** Manage · Documents (Figma node 1728:60310): leases, receipts and certificates in one place, with what needs a signature or a renewal. */
 export default function ManageDocumentsPage() {
   const router = useRouter();
-  const [filter, setFilter] = useState<DocumentFilterKey>("All");
-  const [folder, setFolder] = useState<DocumentFolderKey>("all");
+  const [tab, setTab] = useState<StatusTab>("all");
+  const [type, setType] = useState("all");
   const comingSoon = (feature: string) => () => router.push(comingSoonHref(feature));
 
   const needle = useSearchTerm();
-  const documents = useMemo(() => {
-    return MANAGE_DOCUMENTS.filter(
-      (doc) =>
-        (folder === "all" || doc.folder === folder) &&
-        matchesDocumentFilter(doc, filter) &&
-        (!needle || `${doc.name} ${doc.detail} ${doc.property}`.toLowerCase().includes(needle)),
-    );
-  }, [needle, filter, folder]);
+  const shown = useMemo(() => {
+    const matches = TABS.find((item) => item.key === tab)?.matches ?? (() => true);
+    return MANAGE_DOCUMENTS.filter((doc) => matches(doc) && (type === "all" || doc.type === type) && (!needle || `${doc.name} ${doc.subtitle} ${doc.meta}`.toLowerCase().includes(needle)));
+  }, [needle, tab, type]);
+
+  const unsigned = MANAGE_DOCUMENTS.filter((doc) => doc.status.tone === "unsigned").length;
+  const expiring = MANAGE_DOCUMENTS.filter((doc) => doc.status.tone === "urgent" || doc.status.tone === "later").length;
+  const checked = MANAGE_DOCUMENTS.filter((doc) => doc.status.label.startsWith("Checked")).length;
+  const properties = new Set(MANAGE_DOCUMENTS.map((doc) => doc.property)).size;
 
   return (
     <AppShell activeKey="manage" contentFullWidth>
-      <PageContainer>
-        <Breadcrumbs crumbs={[{ label: "Manage", href: "/manage" }, { label: "Documents" }]} />
-
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="text-2xl font-bold leading-8 text-[#0f172a]">Documents</h1>
-            <p className="text-sm leading-5 text-gray-500">Titles, tenancy agreements, receipts and permits in one place. Share or send for e-signature.</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <Button variant="outline" onClick={comingSoon("Request a document")} className="h-10 w-auto whitespace-nowrap rounded-[10px] px-4 lg:rounded-[10px]">
-              Request a document
-            </Button>
-            <Button variant="primary" onClick={comingSoon("Upload document")} className="h-10 w-auto whitespace-nowrap rounded-[10px] px-4 lg:rounded-[10px]">
-              Upload
-            </Button>
-          </div>
-        </div>
-
+      <PageContainer className="gap-6">
+        <ManageHeader />
         <ManageTabs active="documents" />
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          {DOCUMENT_KPIS.map((kpi) => (
-            <div key={kpi.id} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-gray-200 bg-white p-4">
-              <p className="flex items-center gap-2 text-[13px] font-medium leading-[19px] text-gray-500">
-                <NavIcon icon={kpi.icon} size={16} className="shrink-0 bg-gray-500" />
-                {kpi.label}
-              </p>
-              <p className="text-[22px] font-bold leading-[30px] text-[#0f172a]">{kpi.value}</p>
-              {kpi.note && <p className={cn("text-xs font-medium leading-[17px]", kpi.tone)}>{kpi.note}</p>}
+        <section className="flex flex-col gap-5 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-6">
+          <div className="flex items-start gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 leading-[1.4]">
+              <h2 className="text-[17px] font-semibold text-[#0f172a]">Documents</h2>
+              <p className="text-[13px] text-[#64748a]">Leases, receipts and certificates in one place</p>
             </div>
-          ))}
-        </div>
+            {/* There is no documents API yet, so these figures come from sample documents. */}
+            <span className="shrink-0 rounded-full bg-[#fef3c7] px-2 py-px text-[10px] font-medium leading-4 text-[#b45309]">Sample data</span>
+          </div>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <ManageStat label="Need a signature" hint="Waiting on tenants" value={unsigned} />
+            <ManageStat label="Expiring soon" hint="In the next 60 days" value={expiring} />
+            <ManageStat label="All documents" hint={`Across ${properties} properties`} value={MANAGE_DOCUMENTS.length} />
+            <ManageStat label="Checked by Biltlinx" hint="Titles and permits" value={checked} />
+          </div>
+        </section>
 
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          <nav aria-label="Folders" className="no-scrollbar flex shrink-0 gap-1 overflow-x-auto lg:w-[240px] lg:flex-col lg:overflow-visible">
-            {DOCUMENT_FOLDERS.map((item) => {
-              const active = item.key === folder;
+        <section className="flex flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white">
+          <div className="flex items-start gap-3 px-6 pt-6">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 leading-[1.4]">
+              <h2 className="text-[17px] font-semibold text-[#0f172a]">Documents</h2>
+              <p className="text-[13px] text-[#64748a]">{shown.length} shown</p>
+            </div>
+            <SelectField value={type} onChange={setType} options={TYPE_OPTIONS} aria-label="Document type" className="h-auto w-44 shrink-0 rounded-lg border-[#e2e8f0] py-2.5 pl-3.5 pr-3 text-sm font-medium text-[#0f172a]" />
+          </div>
+
+          <div role="tablist" aria-label="Show" className="no-scrollbar mt-3 flex gap-6 overflow-x-auto border-b border-[#e2e8f0] px-6">
+            {TABS.map((item) => {
+              const active = item.key === tab;
+              const count = MANAGE_DOCUMENTS.filter(item.matches).length;
               return (
                 <button
                   key={item.key}
                   type="button"
-                  aria-current={active ? "true" : undefined}
-                  onClick={() => setFolder(item.key)}
-                  className={cn(
-                    "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] px-3 py-[9px] text-left text-[13px] leading-[19px]",
-                    active ? "bg-[#eff5ff] font-semibold text-brand-900" : "font-medium text-[#334155] hover:bg-gray-50",
-                  )}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(item.key)}
+                  className={cn("-mb-px flex shrink-0 items-center gap-2 border-b-2 px-1 pb-3 text-sm leading-[1.4]", active ? "border-[#1465e6] font-semibold text-[#0f172a]" : "border-transparent font-normal text-[#475569] hover:text-[#0f172a]")}
                 >
-                  <span className="min-w-0 flex-1">{item.label}</span>
-                  <span className="text-xs font-medium leading-[17px] text-gray-500">{item.count}</span>
+                  {item.label}
+                  <span className={cn("rounded-full px-1.5 text-[11px] font-medium leading-[1.4]", active ? "bg-[#eff5ff] text-[#1465e6]" : "bg-[#f1f5f9] text-[#64748a]")}>{count}</span>
                 </button>
               );
             })}
-          </nav>
+          </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div role="tablist" aria-label="Show" className="flex flex-wrap gap-2.5">
-                {DOCUMENT_FILTERS.map((option) => {
-                  const active = option === filter;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setFilter(option)}
-                      className={cn(
-                        "rounded-full border px-3.5 py-2 text-[13px] font-medium leading-[19px]",
-                        active ? "border-[#0f172a] bg-[#0f172a] text-white" : "border-gray-200 bg-white text-[#334155] hover:bg-gray-50",
-                      )}
-                    >
-                      {option}
-                    </button>
-                  );
-                })}
+          <div className="overflow-x-auto">
+            <div className="min-w-[1180px]">
+              <div className={cn(COLUMNS, "bg-[#fbfcfe] px-6 py-3 text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.6px] text-[#94a3b8]")}>
+                <span>Document</span>
+                <span>Status</span>
+                <span>Type</span>
+                <span>Expires</span>
+                <span className="pr-8 text-right">Signed</span>
+                <span />
               </div>
-              <button
-                type="button"
-                onClick={comingSoon("Filters")}
-                className="ml-auto flex h-10 items-center gap-1.5 rounded-[10px] border border-gray-200 bg-white px-3.5 text-[13px] font-medium leading-[19px] text-[#334155] hover:bg-gray-50"
-              >
-                <NavIcon icon="/icons/list-bullet.svg" size={16} className="bg-[#334155]" />
-                Filters
-              </button>
-            </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
-              <table className="w-full min-w-[760px] border-collapse text-left">
-                <thead className="bg-[#f8fafc]">
-                  <tr className="text-[11px] font-bold leading-4 text-gray-500">
-                    {["NAME", "PROPERTY", "UPDATED", "STATUS"].map((heading) => (
-                      <th key={heading} scope="col" className="px-4 py-2.5 font-bold">
-                        {heading}
-                      </th>
-                    ))}
-                    <th scope="col" aria-label="Actions" className="w-[60px] px-4 py-2.5" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {documents.map((doc) => (
-                    <tr key={doc.id} className="border-t border-gray-200 text-[13px] leading-[19px] text-[#334155]">
-                      <td className="px-4 py-3">
-                        <button type="button" onClick={comingSoon("Document preview")} className="flex flex-col items-start whitespace-nowrap text-left">
-                          <span className="font-semibold text-[#0f172a]">{doc.name}</span>
-                          <span className="text-xs leading-[17px] text-gray-500">{doc.detail}</span>
-                        </button>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3">{doc.property}</td>
-                      <td className="whitespace-nowrap px-4 py-3">{doc.updated}</td>
-                      <td className="px-4 py-3">
-                        <span className={cn("whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11px] font-medium leading-4", STATUS_TONE[doc.status.kind])}>{doc.status.label}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button type="button" aria-label={`More actions for ${doc.name}`} onClick={comingSoon("Document actions")} className="text-[13px] font-medium text-gray-500 hover:text-[#0f172a]">
-                          ···
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {documents.length === 0 && (
-                    <tr className="border-t border-gray-200">
-                      <td colSpan={5} className="px-4 py-8 text-center text-sm text-gray-500">
-                        No documents match.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+              {shown.map((doc, index) => (
+                <div key={doc.id} className={cn(COLUMNS, "h-20 px-6 py-4", index > 0 && "border-t border-[#eef2f6]")}>
+                  <div className="flex min-w-0 items-center gap-4 pr-4">
+                    <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#eef2ff]">
+                      <Image src={doc.thumbnail} alt="" fill sizes="56px" className="object-cover" />
+                    </span>
+                    <button type="button" onClick={comingSoon("Document preview")} className="flex min-w-0 flex-1 flex-col items-start gap-px text-left leading-[1.4]">
+                      <span className="w-full truncate text-[15px] font-medium text-[#0f172a]">{doc.name}</span>
+                      <span className="w-full truncate text-[13px] text-[#64748a]">{doc.subtitle}</span>
+                      <span className="w-full truncate text-xs text-[#94a3b8]">{doc.meta}</span>
+                    </button>
+                  </div>
 
-            <div className="flex items-center gap-3 rounded-xl bg-[#f8fafc] p-4">
-              <NavIcon icon="/icons/message-lock-02.svg" size={18} className="shrink-0 bg-brand-900" />
-              <p className="min-w-0 flex-1 text-[13px] font-medium leading-[19px] text-[#334155]">Documents are encrypted. Only people you share with can open them, and every view is logged.</p>
+                  <div>
+                    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium leading-[1.4]", PILL[doc.status.tone].box)}>
+                      <Image src={PILL[doc.status.tone].dot} alt="" width={6} height={6} />
+                      <span className="whitespace-nowrap">{doc.status.label}</span>
+                    </span>
+                  </div>
+
+                  <span className="text-[15px] font-medium text-[#0f172a]">{doc.type}</span>
+
+                  <div className="flex flex-col gap-0.5 leading-[1.4]">
+                    <span className="flex items-center gap-2">
+                      <span className="whitespace-nowrap text-sm text-[#0f172a]">{doc.expires}</span>
+                      {doc.badge && <span className="whitespace-nowrap rounded-full bg-[#fef3c7] px-2 py-0.5 text-[11px] font-medium text-[#b45309]">{doc.badge}</span>}
+                    </span>
+                    {doc.expiresNote && <span className="whitespace-nowrap text-xs text-[#64748a]">{doc.expiresNote}</span>}
+                  </div>
+
+                  <span className="pr-8 text-right text-[15px] font-medium text-[#0f172a]">—</span>
+
+                  <div className="flex items-center justify-end gap-3">
+                    <button type="button" onClick={comingSoon(doc.action)} className="whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-[7px] text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50">
+                      {doc.action}
+                    </button>
+                    <button type="button" aria-label={`More actions for ${doc.name}`} onClick={comingSoon("Document actions")} className="flex rounded-lg p-1.5 hover:bg-gray-50">
+                      <Image src="/icons/manage-more.svg" alt="" width={20} height={20} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              {shown.length === 0 && <p className="border-t border-[#eef2f6] px-6 py-10 text-center text-sm text-[#64748a]">No documents match.</p>}
             </div>
           </div>
-        </div>
+        </section>
       </PageContainer>
     </AppShell>
   );
 }
-
