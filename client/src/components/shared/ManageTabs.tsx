@@ -32,13 +32,13 @@ const MORE_TABS = [
 
 /** Account places that sit under "More" but are not part of the workspace. */
 const MORE_ACCOUNT = [
-  { key: "payments", label: "Payments", href: comingSoonHref("Payments"), icon: "file" },
+  { key: "payments", label: "Payments", href: "/manage/payments", icon: "file" },
   { key: "verification", label: "Verification", href: comingSoonHref("Verification"), icon: "verified" },
   { key: "roles", label: "Roles & teams", href: "/account-settings?tab=teams", icon: "users" },
   { key: "organisation", label: "Organisation", href: CREATE_ORGANISATION_HREF, icon: "briefcase" },
 ] as const;
 
-export const MANAGE_TABS = [...MAIN_TABS, ...MORE_TABS] as const;
+export const MANAGE_TABS = [...MAIN_TABS, ...MORE_TABS, ...MORE_ACCOUNT] as const;
 
 interface Tab {
   key: string;
@@ -68,6 +68,7 @@ function MoreMenu({ active }: { active: string }) {
   const [open, setOpen] = useState(false);
   // The section you are on has its own tab, so it is not listed again here.
   const work = MORE_TABS.filter((tab) => tab.key !== active);
+  const account = MORE_ACCOUNT.filter((item) => item.key !== active);
   const close = () => setOpen(false);
 
   return (
@@ -87,7 +88,7 @@ function MoreMenu({ active }: { active: string }) {
             </div>
             <div aria-hidden className="h-px bg-[#e3e8f0]" />
             <div className="grid grid-cols-2 gap-x-1 gap-y-0.5">
-              {MORE_ACCOUNT.map((item) => (
+              {account.map((item) => (
                 <MenuLink key={item.key} item={item} onPick={close} />
               ))}
             </div>
@@ -122,7 +123,7 @@ function PillTabs({ tabs, active, trailing }: { tabs: readonly Tab[]; active: st
 
 /** The sections of the landlord workspace: a pill row with the main ones, and the rest under More. A section from More shows as its own active tab while you are on it. */
 export function ManageTabs({ active }: { active: (typeof MANAGE_TABS)[number]["key"] }) {
-  const current = MORE_TABS.find((tab) => tab.key === active);
+  const current = [...MORE_TABS, ...MORE_ACCOUNT].find((tab) => tab.key === active);
   const tabs: readonly Tab[] = current ? [...MAIN_TABS, current] : MAIN_TABS;
   return <PillTabs tabs={tabs} active={active} trailing={<MoreMenu active={active} />} />;
 }

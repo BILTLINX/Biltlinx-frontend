@@ -984,3 +984,62 @@ export const PROFESSIONAL_CREDENTIALS = [
   { id: "pc2", label: "Energy Commission licence · Class 2 ✓", verified: true },
   { id: "pc3", label: "ARC licence · pending check", verified: false },
 ];
+
+/* Manage · Payments (Figma node 1756:59676). Biltlinx doesn't move money: these are records two people keep of what one paid the other. There is no API for them yet. */
+
+export type PaymentRecordStatus = "awaiting" | "confirm" | "paid" | "rejected" | "cancelled";
+
+/** Why money someone says they sent was not accepted, and what they were told. */
+export interface PaymentRejection {
+  reason: string;
+  message: string;
+}
+
+export interface PaymentRecord {
+  rejection?: PaymentRejection;
+  id: string;
+  title: string;
+  /** Who it is to or from, and what for. */
+  detail: string;
+  note?: { text: string; tone: "warning" | "danger" | "muted" };
+  icon: "home" | "building" | "wrench" | "verified";
+  status: PaymentRecordStatus;
+  amount: number;
+  /** Money coming to you rather than from you. */
+  incoming?: boolean;
+  date: string;
+  action: { label: string; primary?: boolean };
+  /** Who you pay, and by when, for money you still owe. */
+  payee?: string;
+  due?: string;
+  /** Counts towards "Paid, last 30 days" once it is paid. */
+  recent?: boolean;
+  /* What the receipt shows (Figma node 1758:60172). */
+  recordId: string;
+  paidWith?: { method: string; reference: string };
+  /** Issued once the payment is confirmed. */
+  receiptNumber?: string;
+  confirmedAt?: string;
+  /** The line under the title on the receipt, and under the payee's name. Otherwise taken from `detail`. */
+  receiptLine?: string;
+  payeeNote?: string;
+  /** What the person receiving it checks before confirming (Figma node 1757:59886). */
+  review?: {
+    paidBy: string;
+    paidFor: string;
+    recorded: string;
+    recordedAt: string;
+    proof: { name: string; size: string; uploadedAt: string };
+  };
+}
+
+export const PAYMENT_RECORDS: PaymentRecord[] = [
+  { id: "rent-dec", recordId: "BLX-T-2026-01850", receiptNumber: "BLX-R-2026-00421", title: "Rent, December", detail: "To Kofi Asante · 2-bed apartment, Adenta", note: { text: "Due 10 Dec", tone: "warning" }, icon: "home", status: "awaiting", amount: 4500, date: "1 Dec 2026", action: { label: "I’ve paid", primary: true }, payee: "Kofi Asante", due: "10 Dec" },
+  { id: "booking-yaw", recordId: "BLX-T-2026-01842", paidWith: { method: "Mobile money · MTN MoMo", reference: "MP241204.1832.C77" }, receiptNumber: "BLX-R-2026-00418", receiptLine: "Guest house, East Legon · 12 to 14 Dec 2026 · 2 nights × GHS 650", payeeNote: "Lizzie’s Place, East Legon", title: "Booking, Lizzie’s Place", detail: "From Yaw Boateng · 12 to 14 Dec, 2 nights", note: { text: "Yaw sent proof. Check your account, then confirm.", tone: "warning" }, icon: "building", status: "confirm", amount: 1300, incoming: true, date: "4 Dec 2026", action: { label: "Check and confirm", primary: true }, recent: true,
+    review: { paidBy: "Yaw Boateng", paidFor: "Lizzie’s Place, 12 to 14 Dec (2 nights)", recorded: "4 Dec 2026, 10:12", recordedAt: "4 Dec, 10:12", proof: { name: "momo-receipt.jpg", size: "182 KB", uploadedAt: "4 Dec, 10:14" } } },
+  { id: "survey", recordId: "BLX-T-2026-01820", paidWith: { method: "Mobile money · MTN MoMo", reference: "MP261203.1120.B40" }, title: "Survey deposit", detail: "To Mensah Surveys · Building survey and valuation", note: { text: "Waiting for Mensah Surveys to confirm", tone: "muted" }, icon: "wrench", status: "confirm", amount: 600, date: "3 Dec 2026", action: { label: "Receipt" } },
+  { id: "merit", recordId: "BLX-T-2026-01795", paidWith: { method: "Bank transfer", reference: "GT-261202-0093" }, title: "Merit Verification fee", detail: "To Biltlinx", note: { text: "Not accepted: the reference doesn’t match", tone: "danger" }, icon: "verified", status: "rejected", amount: 500, date: "2 Dec 2026", action: { label: "Fix", primary: true }, payee: "Biltlinx" },
+  { id: "rent-nov", recordId: "BLX-T-2026-01512", paidWith: { method: "Mobile money · MTN MoMo", reference: "MP261103.0842.K19" }, receiptNumber: "BLX-R-2026-00371", confirmedAt: "3 Nov 2026 at 14:05", title: "Rent, November", detail: "To Kofi Asante · 2-bed apartment, Adenta", icon: "home", status: "paid", amount: 4500, date: "3 Nov 2026", action: { label: "Receipt" } },
+  { id: "booking-efua", recordId: "BLX-T-2026-01630", paidWith: { method: "Bank transfer", reference: "GT-261118-5521" }, receiptNumber: "BLX-R-2026-00389", confirmedAt: "18 Nov 2026 at 09:15", title: "Booking, Lizzie’s Place", detail: "From Efua Mensah · 21 to 24 Nov, 3 nights", icon: "building", status: "paid", amount: 1950, incoming: true, date: "18 Nov 2026", action: { label: "Receipt" }, recent: true },
+  { id: "viewing", recordId: "BLX-T-2026-01577", title: "Viewing fee", detail: "To Adom Homes · 4-bed house, East Legon", note: { text: "Cancelled by Adom Homes", tone: "muted" }, icon: "home", status: "cancelled", amount: 200, date: "10 Nov 2026", action: { label: "Receipt" } },
+];

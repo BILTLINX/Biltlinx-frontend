@@ -398,3 +398,22 @@ html:has(.splash-overlay) {
 @utility animate-chip-pop {
   animation: chip-pop 0.2s ease-out;
 }
+
+/* Printing (or saving as PDF) a page with a .print-area, such as a payment receipt, prints just that. */
+@media print {
+  body:has(.print-area) * {
+    visibility: hidden;
+  }
+  body:has(.print-area) .print-area,
+  body:has(.print-area) .print-area * {
+    visibility: visible;
+    print-color-adjust: exact;
+  }
+  body:has(.print-area) .print-area {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    border: 0;
+  }
+}
