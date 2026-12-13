@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { AppShell } from "@/components/shared/AppShell";
+import { ManageHeader } from "@/components/shared/ManageHeader";
+import { ManageTabs } from "@/components/shared/ManageTabs";
 import { PageContainer } from "@/components/shared/PageContainer";
 import { VerificationDialog } from "@/components/shared/VerificationDialog";
 import { VerificationStatusPill } from "@/components/shared/VerificationStatusPill";
@@ -53,14 +55,11 @@ export default function ManageVerificationPage() {
   return (
     <AppShell activeKey="manage" contentFullWidth>
       <PageContainer className="gap-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="flex min-w-0 flex-1 flex-col gap-1 leading-[1.4]">
-            <h1 className="text-[26px] font-bold text-[#0f172a]">Verification</h1>
-            <p className="text-sm text-[#64748b]">Show people you are who you say you are. It is free, and only our reviewers see your documents.</p>
-          </div>
-          <button type="button" onClick={() => setSending({})} className="shrink-0 whitespace-nowrap rounded-lg bg-[#1465e6] px-4 py-2.5 text-sm font-medium leading-[1.4] text-white hover:opacity-90">
-            Get verified
-          </button>
+        <ManageHeader action={{ label: "Get verified", onClick: () => setSending({}) }} />
+        <ManageTabs active="verification" />
+        <div className="flex flex-col gap-1 leading-[1.4]">
+          <h2 className="text-xl font-bold text-[#0f172a]">Verification</h2>
+          <p className="text-sm text-[#64748b]">Show people you are who you say you are. It is free, and only our reviewers see your documents.</p>
         </div>
 
         {!identity.verification && !requestDismissed && (
