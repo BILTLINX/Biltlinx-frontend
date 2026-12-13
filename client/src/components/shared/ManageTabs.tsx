@@ -33,7 +33,6 @@ const MORE_TABS = [
 const MORE_ACCOUNT = [
   { key: "payments", label: "Payments", href: "/manage/payments", icon: "file" },
   { key: "verification", label: "Verification", href: "/manage/verification", icon: "verified" },
-  { key: "roles", label: "Roles & teams", href: "/account-settings?tab=teams", icon: "users" },
   { key: "organisation", label: "Organisation", href: CREATE_ORGANISATION_HREF, icon: "briefcase" },
 ] as const;
 
