@@ -9,10 +9,13 @@ import { BookmarkIcon } from "@/components/shared/BookmarkIcon";
 import { NavIcon } from "@/components/shared/NavIcon";
 import { MODE_LABEL, offeringAmount } from "@/components/shared/OfferingCard";
 import { PageContainer } from "@/components/shared/PageContainer";
+import { ProfileMoreMenu } from "@/components/shared/ProfileMoreMenu";
 import { ProjectDetailDialog } from "@/components/shared/ProjectDetailDialog";
 import { ProviderReviews, type ProviderReview } from "@/components/shared/ProviderReviews";
 import { QuoteRequestDialog } from "@/components/shared/QuoteRequestDialog";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { VerifiedPopover } from "@/components/shared/VerifiedPopover";
+import { useSession } from "@/context/SessionContext";
 import { useStartConversation } from "@/hooks/useMessaging";
 import { useSaved } from "@/hooks/useSaved";
 import { useOfferings, useProvider } from "@/hooks/useServices";
@@ -218,6 +221,7 @@ export function ProviderProfile({ id, kind }: { id: string; kind: "professional"
   const base = isArtisan ? "/artisans" : "/professionals";
   const workNoun = isArtisan ? "photo" : "project";
   const name = data?.displayName ?? data?.owner.username ?? "Provider";
+  const { user } = useSession();
   const { canSave, saved, toggle: toggleSaved } = useSaved(data ? savedProvider(data, kind, name) : null);
 
   const projects = data?.portfolio ?? [];
@@ -226,6 +230,7 @@ export function ProviderProfile({ id, kind }: { id: string; kind: "professional"
   const hasCredentials = Boolean(registration || data?.credentialVerified || data?.credentialWarning);
   // The line under the name: the profession and firm when they are set, otherwise the headline.
   const role = data ? [data.professional?.profession ?? data.artisan?.trade, data.professional?.firmName].filter(Boolean).join(", ") || data.headline : null;
+  const verified = data ? data.owner.isVerified || data.credentialVerified : false;
   const priced = services.filter((offering) => offering.price !== null);
   const cheapest = priced.length > 0 ? priced.reduce((best, offering) => ((offering.price ?? 0) < (best.price ?? 0) ? offering : best)) : null;
 
@@ -258,6 +263,7 @@ export function ProviderProfile({ id, kind }: { id: string; kind: "professional"
                   <span className="relative block size-20 shrink-0 overflow-hidden rounded-full border-2 border-[#dbeafe] bg-[#eef2ff]">
                     <Image src={data.owner.profilePicUrl ?? "/icons/avatar-placeholder-user.svg"} alt={name} fill className="object-cover" sizes="80px" />
                   </span>
+                  <div className="flex items-center gap-2">
                   {canSave && (
                     <button
                       type="button"
@@ -269,12 +275,30 @@ export function ProviderProfile({ id, kind }: { id: string; kind: "professional"
                       <BookmarkIcon saved={saved} size={18} />
                     </button>
                   )}
+                  <ProfileMoreMenu
+                    name={name}
+                    accountId={data.owner.accountId}
+                    avatar={data.owner.profilePicUrl ?? "/icons/avatar-placeholder-user.svg"}
+                    own={user?.id === data.owner.accountId}
+                    subtitle={[role, data.city, verified ? null : "Not verified yet"].filter(Boolean).join(" · ")}
+                  />
+                  </div>
                 </div>
 
                 <div className="flex flex-col gap-1">
                   <h1 className="flex items-center gap-1.5 text-[22px] font-bold leading-[30px] text-[#0f172a]">
                     <span className="min-w-0 truncate">{name}</span>
-                    {(data.owner.isVerified || data.credentialVerified) && <Image src="/icons/checkmark-badge-01.svg" alt="Verified" title="Verified" width={18} height={18} className="shrink-0" />}
+                    {verified && (
+                      <VerifiedPopover
+                        label={`What BiltLinx verified about ${name}`}
+                        title="Verified by BiltLinx"
+                        items={[
+                          ...(data.owner.isVerified ? [{ label: "ID verified" }] : []),
+                          ...(data.credentialVerified ? [{ label: "Licence verified", note: registration ?? undefined }] : []),
+                        ]}
+                        footnote="We checked these documents. It is not a review of their work. See ratings for that."
+                      />
+                    )}
                   </h1>
                   {role && <p className="text-sm leading-5 text-[#475569]">{role}</p>}
                   {data.city && (
@@ -286,6 +310,12 @@ export function ProviderProfile({ id, kind }: { id: string; kind: "professional"
                 </div>
 
                 <div className="flex flex-wrap gap-2">
+                  {!verified && (
+                    <span className="flex items-center gap-1.5 rounded-full bg-[#f1f5f9] px-3 py-1.5 text-xs font-medium leading-4 text-[#475569]">
+                      <Image src="/icons/manage-verify-dot-none.svg" alt="" width={8} height={8} />
+                      Not verified yet
+                    </span>
+                  )}
                   {data.owner.isVerified && <span className={CHIP}>ID verified</span>}
                   {data.credentialVerified && <span className={CHIP}>Credential verified</span>}
                   {registration && <span className={CHIP}>{registration}</span>}

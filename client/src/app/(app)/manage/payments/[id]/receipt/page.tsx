@@ -3,13 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { showErrorToast, showSuccessToast } from "@/components/shared/AppToast";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { PaymentsFrame } from "@/components/shared/PaymentsFrame";
 import { PaymentStatusPill } from "@/components/shared/PaymentStatusPill";
 import { useSession } from "@/context/SessionContext";
 import { usePaymentRecords } from "@/hooks/usePaymentRecords";
 import type { PaymentRecord } from "@/lib/dummy-manage";
+import { shareLink } from "@/lib/share";
 
 const BUTTON = "whitespace-nowrap rounded-lg border border-[#e2e8f0] bg-white px-4 py-2.5 text-sm font-medium leading-[1.4] text-[#0f172a] hover:bg-gray-50";
 
@@ -65,20 +65,6 @@ export default function PaymentReceiptPage() {
     ["Record ID", record.recordId],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 
-  async function share() {
-    const url = window.location.href;
-    try {
-      if (navigator.share) await navigator.share({ title: `${record?.title} · ${amount}`, url });
-      else {
-        await navigator.clipboard.writeText(url);
-        showSuccessToast("Link copied");
-      }
-    } catch (error) {
-      // Closing the share sheet is not a failure.
-      if ((error as Error).name !== "AbortError") showErrorToast("Couldn’t share this. Try copying the address instead.");
-    }
-  }
-
   return (
     <PaymentsFrame>
       <div className="mx-auto flex w-full max-w-[640px] flex-col gap-4">
@@ -88,7 +74,7 @@ export default function PaymentReceiptPage() {
           <button type="button" onClick={() => window.print()} className={BUTTON}>
             Download PDF
           </button>
-          <button type="button" onClick={() => void share()} className={BUTTON}>
+          <button type="button" onClick={() => void shareLink(`${record.title} · ${amount}`, window.location.href)} className={BUTTON}>
             Share
           </button>
         </div>

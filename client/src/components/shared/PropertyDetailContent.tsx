@@ -4,6 +4,7 @@ import Link from "next/link";
 import { KeyFacts } from "@/components/shared/KeyFacts";
 import { NavIcon } from "@/components/shared/NavIcon";
 import { PropertyCard } from "@/components/shared/PropertyCard";
+import { VerifiedPopover } from "@/components/shared/VerifiedPopover";
 import { getDocumentUrl } from "@/lib/properties-api";
 import { notifyError } from "@/lib/errors";
 import { propertyLocation, type PropertyDetailView } from "@/lib/property-mapper";
@@ -35,17 +36,18 @@ export function PropertyDetailContent({ detail, similar }: { detail: PropertyDet
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-[#eff5ff] px-2.5 py-1 text-xs font-medium leading-4 text-brand-900">{card.kind}</span>
-          {card.badges?.map((badge) => (
-            <span
-              key={badge.label}
-              className={cn(
-                "rounded-full text-[11px] font-medium",
-                badge.tone === "verified" ? "bg-[#dcfce7] px-2 py-[3px] leading-[14px] text-[#16a34a]" : "bg-[#fef3c7] px-2.5 py-1 leading-4 text-[#b45309]",
-              )}
-            >
-              {badge.label}
-            </span>
-          ))}
+          {card.badges?.map((badge) => {
+            const verified = badge.tone === "verified";
+            const chip = (
+              <span className={cn("rounded-full text-[11px] font-medium", verified ? "bg-[#dcfce7] px-2 py-[3px] leading-[14px] text-[#16a34a]" : "bg-[#fef3c7] px-2.5 py-1 leading-4 text-[#b45309]")}>{badge.label}</span>
+            );
+            // Only the owner's identity check is known here; the design's listing-authority and title rows need data the listing does not carry yet.
+            return verified ? (
+              <VerifiedPopover key={badge.label} label="What BiltLinx checked" trigger={chip} title="Checked by BiltLinx" items={[{ label: "Owner verified", note: "Identity checked" }]} footnote="We checked documents for this property. Still view it in person before you pay anything." />
+            ) : (
+              <span key={badge.label}>{chip}</span>
+            );
+          })}
           <span className="rounded-full bg-[#f1f5f9] px-2.5 py-1 text-[11px] font-medium leading-4 text-[#334155]">{detail.updated}</span>
         </div>
         <h1 className="text-2xl font-bold leading-8 text-[#0f172a] sm:text-[26px] sm:leading-[34px]">{card.title}</h1>

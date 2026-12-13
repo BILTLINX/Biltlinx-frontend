@@ -11,6 +11,7 @@ import { formatDate, formatDateTime } from "@/lib/format";
 import {
   CLASSIFICATION_LABEL,
   getEvidenceUrl,
+  refreshVerifications,
   respondToVerification,
   submitVerification,
   uploadEvidence,
@@ -88,11 +89,7 @@ export function VerificationDialog({ type, verification, onClose }: Verification
   const [subjectId, setSubjectId] = useState("");
   const properties = useMyProperties({}, type === "PropertyAuthority");
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["verifications"] });
-    void queryClient.invalidateQueries({ queryKey: ["action-needed"] });
-    void queryClient.invalidateQueries({ queryKey: ["me"] });
-  };
+  const refresh = () => refreshVerifications(queryClient);
 
   const submit = useMutation({
     mutationFn: () =>

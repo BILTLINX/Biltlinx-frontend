@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { comingSoonHref } from "@/lib/coming-soon";
 import { CREATE_ORGANISATION_HREF } from "@/lib/organisation-flow";
 import { ARTISAN_TABS, PROFESSIONAL_TABS } from "@/lib/dummy-manage";
 import { cn } from "@/lib/utils";
@@ -33,7 +32,7 @@ const MORE_TABS = [
 /** Account places that sit under "More" but are not part of the workspace. */
 const MORE_ACCOUNT = [
   { key: "payments", label: "Payments", href: "/manage/payments", icon: "file" },
-  { key: "verification", label: "Verification", href: comingSoonHref("Verification"), icon: "verified" },
+  { key: "verification", label: "Verification", href: "/manage/verification", icon: "verified" },
   { key: "roles", label: "Roles & teams", href: "/account-settings?tab=teams", icon: "users" },
   { key: "organisation", label: "Organisation", href: CREATE_ORGANISATION_HREF, icon: "briefcase" },
 ] as const;

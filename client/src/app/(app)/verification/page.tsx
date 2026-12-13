@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useSession } from "@/context/SessionContext";
 import { errorMessage } from "@/lib/errors";
 import { formatDate } from "@/lib/format";
-import { listVerifications, VERIFICATION_TYPES, type VerificationType } from "@/lib/verification-api";
+import { latestByType, listVerifications, VERIFICATION_TYPES, type VerificationType } from "@/lib/verification-api";
 import type { VerificationDto } from "@/types/api/schema";
 import { cn } from "@/lib/utils";
 
@@ -24,19 +24,6 @@ const STATUS_TONE: Record<string, { tile: string; pill: string; icon: string; la
   Revoked: { tile: "bg-[#fee2e2]", pill: "bg-[#fee2e2] text-[#dc2626]", icon: "bg-[#dc2626]", label: "Revoked" },
   None: { tile: "bg-[#f1f5f9]", pill: "bg-[#f1f5f9] text-[#334155]", icon: "bg-[#64748a]", label: "Not started" },
 };
-
-const STATUS_RANK: Record<string, number> = { Verified: 5, MoreInformationRequired: 4, Pending: 3, Expired: 2, Rejected: 1, Revoked: 0 };
-
-function latestByType(items: VerificationDto[], type: string): VerificationDto | null {
-  const matching = items.filter((item) => item.type === type);
-  if (matching.length === 0) return null;
-  return matching.reduce((best, item) => {
-    const rank = STATUS_RANK[item.status ?? ""] ?? 0;
-    const bestRank = STATUS_RANK[best.status ?? ""] ?? 0;
-    if (rank !== bestRank) return rank > bestRank ? item : best;
-    return item.submittedAt > best.submittedAt ? item : best;
-  });
-}
 
 function actionLabel(verification: VerificationDto | null) {
   if (!verification) return "Start";

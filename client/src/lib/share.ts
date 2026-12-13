@@ -24,3 +24,24 @@ export async function shareContent({ title, text, path }: ShareContent) {
     toast.error("Couldn't share this post");
   }
 }
+
+/** Copies a link and says so. */
+export async function copyLink(url: string) {
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success("Link copied to clipboard");
+  } catch {
+    toast.error("Couldn't copy the link. Copy the address from the bar instead.");
+  }
+}
+
+/** Shares a full link: the share sheet where there is one, a copy otherwise. Closing the sheet is not a failure. */
+export async function shareLink(title: string, url: string) {
+  if (!navigator.share) return copyLink(url);
+  try {
+    await navigator.share({ title, url });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") return;
+    toast.error("Couldn't share this");
+  }
+}
